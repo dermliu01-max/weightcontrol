@@ -2,373 +2,1279 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>CUBE — 三階魔術方塊模擬器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>減重門診速查台 · 診間即時參考</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#12141C;
-  --panel:#1A1D28;
-  --panel-2:#212533;
-  --line:#2E3346;
-  --ink:#E8EAF2;
-  --muted:#848CA6;
-  --hi:#FFD500;
-  --w:#F2F3F5; --y:#FFD500; --g:#1BA84A; --b:#1266D6; --r:#E03A2F; --o:#F58220;
-  --plastic:#0A0B10;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
-  --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --paper:#F1F3F2;
+  --surface:#FFFFFF;
+  --ink:#14201C;
+  --ink2:#3D4A46;
+  --muted:#6E7B76;
+  --line:#D7DEDB;
+  --line2:#EAEEEC;
+  --mj:#1A5F94;
+  --ryb:#176B44;
+  --con:#B14A22;
+  --alert:#B32020;
+  --warn:#8A5D08;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --serif:"Noto Serif TC","Songti TC",serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:3px;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
 body{
-  background:var(--bg);color:var(--ink);font-family:var(--sans);
-  min-height:100vh;padding:14px 14px 32px;
-  display:flex;flex-direction:column;align-items:center;gap:12px;
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
 }
-.wrap{width:100%;max-width:430px}
+h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.3}
+p{margin:0}
+a{color:inherit}
 
-/* ---------- header ---------- */
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.brand{font-family:var(--mono);font-size:13px;letter-spacing:.34em;color:var(--muted);text-transform:uppercase}
-.brand b{color:var(--ink);font-weight:600}
-.readout{display:flex;gap:14px;align-items:baseline;font-family:var(--mono);font-variant-numeric:tabular-nums}
-.time{font-size:22px;letter-spacing:.06em}
-.time.live{color:var(--hi)}
-.count{font-size:12px;color:var(--muted)}
+/* ---------- 版面 ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 120px}
 
-/* ---------- cube stage ---------- */
-.stage{
-  position:relative;height:290px;margin:6px 0 2px;
-  display:flex;align-items:center;justify-content:center;
-  perspective:1100px;touch-action:none;cursor:grab;
+/* ---------- 頂部搜尋列 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;background:rgba(241,243,242,.94);
+  backdrop-filter:saturate(1.4) blur(10px);
+  border-bottom:1px solid var(--line);
 }
-.stage:active{cursor:grabbing}
-.scene{transform-style:preserve-3d;position:relative;width:0;height:0}
-.cubie{position:absolute;width:56px;height:56px;transform-style:preserve-3d;margin:-28px 0 0 -28px}
-.f{position:absolute;inset:0;background:var(--plastic);border-radius:9px;backface-visibility:hidden}
-.st{position:absolute;inset:3px;border-radius:7px;background:var(--plastic);
-    box-shadow:inset 0 -2px 6px rgba(0,0,0,.35);transition:background .18s ease}
-.hint{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);letter-spacing:.12em;font-family:var(--mono)}
-.banner{
-  position:absolute;top:4px;left:50%;transform:translateX(-50%);
-  font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--hi);
-  border:1px solid var(--hi);padding:5px 12px;border-radius:2px;opacity:0;transition:opacity .3s
+.topbar-in{max-width:1180px;margin:0 auto;padding:10px 18px 0}
+.brandrow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.brand{font-family:var(--serif);font-size:17px;letter-spacing:.02em}
+.brand-sub{font-size:11.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em}
+.searchrow{display:flex;gap:8px;align-items:center}
+.searchbox{position:relative;flex:1}
+.searchbox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.42}
+#q{
+  width:100%;padding:11px 40px 11px 36px;border:1.5px solid var(--ink);
+  background:var(--surface);border-radius:var(--r);font-family:var(--sans);
+  font-size:16px;color:var(--ink);outline:none;
 }
-.banner.on{opacity:1}
+#q::placeholder{color:#9AA6A1;font-size:14.5px}
+#q:focus{box-shadow:0 0 0 3px rgba(20,32,28,.12)}
+.clr{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border:0;background:none;cursor:pointer;font-size:19px;color:var(--muted);
+  padding:2px 8px;line-height:1;display:none;
+}
+#q:not(:placeholder-shown)~.clr{display:block}
+.kbd{
+  font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);
+  border-radius:3px;padding:2px 5px;color:var(--muted);background:var(--surface);
+}
+.hitcount{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;min-width:58px;text-align:right}
 
-/* ---------- move pad ---------- */
-.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.key{
-  background:var(--panel);border:1px solid var(--line);border-radius:10px;
-  color:var(--ink);font-family:var(--mono);font-size:17px;padding:11px 0 8px;
-  display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;
-  transition:background .12s,transform .08s;
+/* 藥物篩選 + 章節導覽 */
+.filters{display:flex;gap:6px;flex-wrap:wrap;padding:9px 0 4px}
+.fbtn{
+  font-family:var(--sans);font-size:12.5px;font-weight:500;padding:4px 11px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink2);
+  border-radius:100px;cursor:pointer;line-height:1.5;
 }
-.key:active{background:var(--panel-2);transform:scale(.94)}
-.key .dot{width:16px;height:3px;border-radius:2px}
-.pad .key.rev{color:var(--muted);font-size:16px}
+.fbtn:hover{border-color:var(--ink2)}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fbtn[data-drug="mj"][aria-pressed="true"]{background:var(--mj);border-color:var(--mj)}
+.fbtn[data-drug="ryb"][aria-pressed="true"]{background:var(--ryb);border-color:var(--ryb)}
+.fbtn[data-drug="con"][aria-pressed="true"]{background:var(--con);border-color:var(--con)}
+.navrow{
+  display:flex;gap:2px;overflow-x:auto;padding:4px 0 0;margin:0 -18px;
+  padding-left:18px;padding-right:18px;scrollbar-width:none;
+}
+.navrow::-webkit-scrollbar{display:none}
+.navrow a{
+  font-size:12.5px;text-decoration:none;color:var(--muted);white-space:nowrap;
+  padding:7px 10px;border-bottom:2px solid transparent;font-weight:500;
+}
+.navrow a:hover{color:var(--ink);border-bottom-color:var(--line)}
+.navrow a.on{color:var(--ink);border-bottom-color:var(--ink)}
 
-.row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-top:8px}
-.btn{
-  background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--ink);
-  font-family:var(--sans);font-size:14px;padding:11px 0;cursor:pointer;transition:background .12s
-}
-.btn:active{background:var(--panel)}
-.btn.primary{background:var(--hi);border-color:var(--hi);color:#141414;font-weight:600}
-.btn:disabled{opacity:.35}
+/* ---------- 區塊 ---------- */
+section{padding-top:34px;scroll-margin-top:148px}
+.sechead{display:flex;align-items:baseline;gap:11px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:7px}
+.sechead h2{font-family:var(--serif);font-size:20px;letter-spacing:.01em}
+.sechead .note{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
 
-/* ---------- ribbon ---------- */
-.ribbon{
-  margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;
-  padding:9px 11px;font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted);
-  white-space:nowrap;overflow-x:auto;scrollbar-width:none;min-height:36px;display:flex;align-items:center
+/* ---------- 卡片 ---------- */
+.grid{display:grid;gap:12px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px 16px 17px;
 }
-.ribbon::-webkit-scrollbar{display:none}
-.ribbon span:last-child{color:var(--hi)}
+.card.mj{border-top:3px solid var(--mj)}
+.card.ryb{border-top:3px solid var(--ryb)}
+.card.con{border-top:3px solid var(--con)}
+.card-title{font-family:var(--serif);font-size:17px;margin-bottom:2px}
+.mj .card-title{color:var(--mj)} .ryb .card-title{color:var(--ryb)} .con .card-title{color:var(--con)}
+.card-sub{font-size:11.5px;color:var(--muted);font-family:var(--mono);line-height:1.5;margin-bottom:12px}
+.blocklab{
+  font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);
+  text-transform:uppercase;font-family:var(--mono);
+  margin:15px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line2);
+}
+.blocklab:first-of-type{margin-top:0}
 
-/* ---------- guide ---------- */
-.guide{margin-top:18px}
-.guide h2{font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase;margin:0 0 10px;font-weight:500}
-details{border-top:1px solid var(--line);padding:12px 2px}
-details:last-of-type{border-bottom:1px solid var(--line)}
-summary{list-style:none;cursor:pointer;display:flex;gap:11px;align-items:baseline;font-size:15px}
-summary::-webkit-details-marker{display:none}
-.num{font-family:var(--mono);font-size:12px;color:var(--hi);min-width:20px}
-details p{margin:9px 0 0 31px;font-size:13.5px;line-height:1.65;color:var(--muted)}
-.algs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0 31px}
-.alg{
-  background:var(--panel-2);border:1px solid var(--line);border-radius:20px;
-  color:var(--ink);font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;
-  padding:7px 13px;cursor:pointer
+/* ---------- 表格 ---------- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);
+  font-family:var(--mono);padding:5px 7px;border-bottom:1px solid var(--line);text-transform:uppercase;
 }
-.alg:active{background:var(--hi);color:#141414}
-footer{margin-top:20px;font-size:11.5px;color:var(--muted);line-height:1.7;font-family:var(--mono);letter-spacing:.04em}
-@media (prefers-reduced-motion:reduce){.st{transition:none}}
+td{padding:6px 7px;border-bottom:1px solid var(--line2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- 清單 ---------- */
+ul.ck{list-style:none;margin:0;padding:0}
+ul.ck li{
+  position:relative;padding:3.5px 0 3.5px 21px;font-size:13.5px;line-height:1.55;
+  border-bottom:1px solid var(--line2);
+}
+ul.ck li:last-child{border-bottom:0}
+ul.ck li::before{
+  content:"";position:absolute;left:2px;top:9px;width:9px;height:9px;
+  border:1.5px solid #B9C3BF;border-radius:2px;
+}
+ul.ck.dot li::before{border-radius:50%;border-color:var(--muted);background:var(--muted);width:5px;height:5px;left:4px;top:11px}
+ul.ck.chk li::before{border:0;content:"✓";color:var(--ryb);font-weight:700;left:2px;top:2px;width:auto;height:auto;font-size:13px}
+ul.ck.bad li{color:var(--alert);font-weight:500}
+ul.ck.bad li::before{border:0;content:"⚠";color:var(--alert);left:1px;top:3px;width:auto;height:auto;font-size:12.5px}
+ul.ck.stop li{color:var(--alert);font-weight:700}
+ul.ck.stop li::before{border:0;content:"✕";color:var(--alert);left:2px;top:3px;width:auto;height:auto;font-size:12.5px;font-family:var(--mono)}
+ul.ck.warn li{color:var(--warn)}
+ul.ck.warn li::before{border:0;content:"!";color:var(--warn);font-weight:700;left:5px;top:3px;width:auto;height:auto;font-family:var(--mono)}
+
+/* ---------- 處方碼 chip ---------- */
+.chip{
+  display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;
+  letter-spacing:.03em;padding:1.5px 6px;border:1px solid var(--line);
+  border-radius:2px;background:#F7F9F8;color:var(--ink2);cursor:pointer;
+  margin:2px 3px 2px 0;line-height:1.5;
+}
+.chip:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chiprow{margin-top:5px}
+
+.tag{
+  display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;
+  letter-spacing:.06em;padding:1px 5px;border-radius:2px;color:#fff;vertical-align:2px;
+}
+.tag.mj{background:var(--mj)} .tag.ryb{background:var(--ryb)} .tag.con{background:var(--con)}
+.tag.all{background:var(--ink2)}
+
+.pct{font-family:var(--mono);font-size:20px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.pct small{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
+
+.callout{
+  border-left:2.5px solid var(--alert);background:#FDF6F5;padding:9px 12px;
+  font-size:12.5px;color:#6E2020;border-radius:0 var(--r) var(--r) 0;margin-top:10px;
+}
+.callout.n{border-left-color:var(--warn);background:#FDFAF2;color:#5C4206}
+.callout.i{border-left-color:var(--ink2);background:#F5F7F6;color:var(--ink2)}
+.callout strong{font-weight:700}
+
+.corr{
+  font-family:var(--mono);font-size:10px;background:var(--warn);color:#fff;
+  padding:0 4px;border-radius:2px;font-weight:700;vertical-align:2px;
+}
+
+/* ---------- 搜尋隱藏 ---------- */
+.hide{display:none !important}
+.noresult{
+  display:none;text-align:center;padding:56px 20px;color:var(--muted);
+}
+.noresult.on{display:block}
+
+@media (max-width:860px){
+  .g3,.g2{grid-template-columns:1fr}
+  .wrap{padding:0 13px 100px}
+  .topbar-in{padding:9px 13px 0}
+  .navrow{margin:0 -13px;padding-left:13px;padding-right:13px}
+  section{scroll-margin-top:176px}
+  .sechead .note{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+@media print{
+  .topbar,.navrow,.filters,.noresult{display:none}
+  body{background:#fff;font-size:11px}
+  .card{break-inside:avoid;border:1px solid #ccc}
+  section{page-break-before:always;padding-top:0}
+  .wrap{max-width:none;padding:0}
+}
 </style>
 </head>
 <body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brandrow">
+      <div class="brand">減重門診速查台</div>
+      <div class="brand-sub">MOUNJARO · RYBELSUS · CONTRAVE ／ v2025.04 ／ 僅供醫師使用</div>
+    </div>
+    <div class="searchrow">
+      <div class="searchbox">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/></svg>
+        <input id="q" type="search" placeholder="搜尋藥名、症狀、處方碼、禁忌… 例：便秘、SYM、胰臟炎" autocomplete="off" spellcheck="false">
+        <button class="clr" id="clr" aria-label="清除搜尋">×</button>
+      </div>
+      <span class="hitcount" id="hits"></span>
+    </div>
+    <div class="filters">
+      <button class="fbtn" data-drug="all" aria-pressed="true">全部</button>
+      <button class="fbtn" data-drug="mj" aria-pressed="false">猛健樂</button>
+      <button class="fbtn" data-drug="ryb" aria-pressed="false">瑞倍勢</button>
+      <button class="fbtn" data-drug="con" aria-pressed="false">康纖芙</button>
+      <span style="flex:1"></span>
+      <span class="kbd" style="align-self:center">／ 聚焦搜尋</span>
+      <span class="kbd" style="align-self:center">Esc 清除</span>
+    </div>
+    <nav class="navrow" id="nav">
+      <a href="#drugs">主力藥物</a>
+      <a href="#visit">回診問診</a>
+      <a href="#adjust">調整策略</a>
+      <a href="#profile">族群搭配</a>
+      <a href="#combo">標準組合</a>
+      <a href="#contra">絕對禁忌</a>
+      <a href="#labs">抽血監測</a>
+      <a href="#formulary">處方速查</a>
+      <a href="#inbody">InBody 判讀</a>
+    </nav>
+  </div>
+</header>
+
 <div class="wrap">
 
-  <header>
-    <div class="brand"><b>CUBE</b> 3×3</div>
-    <div class="readout">
-      <div class="time" id="time">0.00</div>
-      <div class="count" id="count">0 步</div>
-    </div>
-  </header>
-
-  <div class="stage" id="stage">
-    <div class="scene" id="scene"></div>
-    <div class="banner" id="banner">SOLVED</div>
-    <div class="hint">拖曳可轉動視角</div>
-  </div>
-
-  <div class="pad" id="pad"></div>
-
-  <div class="row">
-    <button class="btn primary" id="scramble">打亂</button>
-    <button class="btn" id="undo">退一步</button>
-    <button class="btn" id="reset">還原</button>
-  </div>
-
-  <div class="ribbon" id="ribbon"><span style="color:var(--muted)">尚未轉動</span></div>
-
-  <section class="guide">
-    <h2>層先法 · 七個階段</h2>
-
-    <details open>
-      <summary><span class="num">01</span><span>底層白色十字</span></summary>
-      <p>白色朝下。把四個白色邊塊轉到底面,側面顏色要對準該面的中心塊。這一步靠觀察,沒有固定公式。</p>
-    </details>
-
-    <details>
-      <summary><span class="num">02</span><span>底層白色角塊</span></summary>
-      <p>把白色角塊移到它的目標位置正上方,重複下面這組公式,通常 1、3 或 5 次就會歸位。</p>
-      <div class="algs"><button class="alg" data-alg="R U R' U'">R U R' U'</button></div>
-    </details>
-
-    <details>
-      <summary><span class="num">03</span><span>第二層邊塊</span></summary>
-      <p>找頂層一個不含黃色的邊塊,先把它的側面顏色對準中心塊,再依它要去的方向選公式。</p>
-      <div class="algs">
-        <button class="alg" data-alg="U R U' R' U' F' U F">往右插入</button>
-        <button class="alg" data-alg="U' L' U L U F U' F'">往左插入</button>
-      </div>
-    </details>
-
-    <details>
-      <summary><span class="num">04</span><span>頂層黃色十字</span></summary>
-      <p>依頂面黃色的形狀重複使用:一點 → 一條線 → L 型 → 十字。線要橫放、L 要開口朝左上。</p>
-      <div class="algs"><button class="alg" data-alg="F R U R' U' F'">F R U R' U' F'</button></div>
-    </details>
-
-    <details>
-      <summary><span class="num">05</span><span>頂面全黃</span></summary>
-      <p>把尚未翻正的角塊放到右前方,做完一次後只轉 U 把下一個角送過來,方塊本身不要轉向。中途看起來很亂是正常的。</p>
-      <div class="algs"><button class="alg" data-alg="R U R' U R U2 R'">R U R' U R U2 R'</button></div>
-    </details>
-
-    <details>
-      <summary><span class="num">06</span><span>角塊歸位</span></summary>
-      <p>找一個已經在正確位置的角,放在右前方,重複這組公式直到四個角都對(顏色方向先不用管)。</p>
-      <div class="algs"><button class="alg" data-alg="U R U' L' U R' U' L">U R U' L' U R' U' L</button></div>
-    </details>
-
-    <details>
-      <summary><span class="num">07</span><span>邊塊歸位</span></summary>
-      <p>把已經完成的那一面朝後,執行公式;若還沒好,重新調整方向再做一次。</p>
-      <div class="algs"><button class="alg" data-alg="R U' R U R U R U' R' U' R2">最後一步公式</button></div>
-    </details>
-  </section>
-
-  <footer>
-    鍵盤:U D L R F B 轉動,按住 Shift 為逆時針。<br>
-    點公式會在方塊上逐步示範。
-  </footer>
+<div class="noresult" id="noresult">
+  <div style="font-family:var(--serif);font-size:17px;color:var(--ink);margin-bottom:6px">沒有符合的項目</div>
+  <div style="font-size:13px">換個關鍵字，或用處方碼（如 <span class="chip">MGO</span> <span class="chip">SYM</span>）搜尋。</div>
 </div>
 
+<!-- ============ 01 主力藥物 ============ -->
+<section id="drugs">
+  <div class="sechead">
+    <h2>三大主力藥物</h2>
+    <span class="note">機轉・劑型・滴定・預期減重</span>
+  </div>
+
+  <div class="grid g3">
+
+    <div class="card mj" data-drug="mj" data-s="猛健樂 Mounjaro Tirzepatide GIP GLP-1 雙重腸泌素 皮下注射 每週一次 腹部 大腿 上臂 2.5 5 7.5 10 12.5 15 mg 滴定 15-22% 72週 甲狀腺髓質癌 MEN2 胰臟炎 禁用 手術前停藥一週 胃排空延遲">
+      <div class="card-title">猛健樂 Mounjaro</div>
+      <div class="card-sub">TIRZEPATIDE ／ 皮下注射 ／ 每週一次<br>腹部・大腿・上臂 輪替</div>
+
+      <div class="blocklab">機轉</div>
+      <ul class="ck dot">
+        <li>GIP + GLP-1 <strong>雙重腸泌素</strong>促效</li>
+        <li>抑制食慾中樞、促進胰島素分泌</li>
+        <li>延緩胃排空</li>
+      </ul>
+
+      <div class="blocklab">劑量滴定</div>
+      <table>
+        <tr><th>週數</th><th>劑量</th></tr>
+        <tr><td class="num">1–4 週</td><td class="num">2.5 mg</td></tr>
+        <tr><td class="num">5–8 週</td><td class="num">5 mg</td></tr>
+        <tr><td class="num">9–12 週</td><td class="num">7.5 mg</td></tr>
+        <tr><td class="num">13 週 +</td><td class="num">10 → 12.5 → 15 mg</td></tr>
+      </table>
+
+      <div class="blocklab">預期減重</div>
+      <div class="pct" style="color:var(--mj)">15–22% <small>／ 72 週</small></div>
+
+      <div class="blocklab">常配</div>
+      <div class="chiprow">
+        <span class="chip">JA10</span><span class="chip">SYM</span><span class="chip">MGO</span><span class="chip">MET</span>
+      </div>
+
+      <div class="callout">
+        <strong>禁用：</strong>甲狀腺髓質癌／MEN2 個人或家族史、急性或慢性胰臟炎史。<br>
+        <strong>手術：</strong>術前至少停藥 1 週（胃排空延遲）。
+      </div>
+    </div>
+
+    <div class="card ryb" data-drug="ryb" data-s="瑞倍勢 瑞倍適 Rybelsus Oral Semaglutide 口服 GLP-1 每日一次 空腹 120ml 30分鐘 整顆吞服 不可嚼碎 3 7 14 mg 滴定 9-15% 68週 Nexium PPI 降低吸收 Wegovy 轉換">
+      <div class="card-title">瑞倍勢 Rybelsus</div>
+      <div class="card-sub">ORAL SEMAGLUTIDE ／ 口服錠 ／ 每日一次<br>又譯「瑞倍適」・空腹服用</div>
+
+      <div class="blocklab">機轉</div>
+      <ul class="ck dot">
+        <li>GLP-1 促效劑</li>
+        <li>延緩胃排空、抑制食慾中樞</li>
+        <li>促進胰島素分泌</li>
+      </ul>
+
+      <div class="blocklab">服藥方式（每診確認）</div>
+      <ul class="ck chk">
+        <li>空腹服用，未進食任何食物</li>
+        <li>清水 <span class="num">≤ 120 ml</span> 吞服，不可熱飲</li>
+        <li>服後 <span class="num">≥ 30 分鐘</span>才進食</li>
+        <li>整顆吞服，不可嚼碎或切割</li>
+      </ul>
+
+      <div class="blocklab">劑量滴定</div>
+      <table>
+        <tr><th>階段</th><th>劑量</th><th>持續</th></tr>
+        <tr><td>起始</td><td class="num">3 mg</td><td class="num">≥ 4 週</td></tr>
+        <tr><td>第二階段</td><td class="num">7 mg</td><td class="num">≥ 4 週</td></tr>
+        <tr><td>維持</td><td class="num">14 mg</td><td>長期</td></tr>
+      </table>
+
+      <div class="blocklab">預期減重</div>
+      <div class="pct" style="color:var(--ryb)">9–15% <small>／ 68 週</small></div>
+
+      <div class="blocklab">常配</div>
+      <div class="chiprow">
+        <span class="chip">FAM</span><span class="chip">SYM</span><span class="chip">MGO</span>
+      </div>
+
+      <div class="callout n">
+        <strong>交互作用：</strong>合併 <span class="chip">NEX</span> Nexium／PPI 會降低吸收 —— 本藥患者胃酸問題改用 <span class="chip">FAM</span> Famotidine。
+      </div>
+      <div class="callout">
+        <strong>禁用：</strong>甲狀腺髓質癌／MEN2、胰臟炎史（同 GLP-1 類）。
+      </div>
+    </div>
+
+    <div class="card con" data-drug="con" data-s="康纖芙 Contrave Bupropion Naltrexone 中樞 下視丘 食慾 獎勵迴路 口服 每日兩次 隨餐 1顆 2顆 6-9% 56週 癲癇 MAOi 鴉片類 禁用 黑盒警告 自殺意念 失眠 血壓 情緒性進食">
+      <div class="card-title">康纖芙 Contrave</div>
+      <div class="card-sub">NALTREXONE 8 mg + BUPROPION 90 mg ／錠<br>口服 ／ 每日兩次 ／ 隨餐（減少噁心）</div>
+
+      <div class="blocklab">機轉</div>
+      <ul class="ck dot">
+        <li>下視丘食慾中樞抑制</li>
+        <li>中腦邊緣<strong>獎勵迴路阻斷</strong>（減少渴望感）</li>
+        <li>Bupropion 兼具輕度抗憂鬱效果</li>
+      </ul>
+
+      <div class="blocklab">劑量滴定</div>
+      <table>
+        <tr><th>週次</th><th>早</th><th>晚</th></tr>
+        <tr><td class="num">第 1 週</td><td class="num">1 顆</td><td class="num">—</td></tr>
+        <tr><td class="num">第 2 週</td><td class="num">1 顆</td><td class="num">1 顆</td></tr>
+        <tr><td class="num">第 3 週</td><td class="num">2 顆</td><td class="num">1 顆</td></tr>
+        <tr><td class="num">第 4 週 +</td><td class="num">2 顆</td><td class="num">2 顆</td></tr>
+      </table>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:5px" class="num">最大 4 顆/日 ＝ Naltrexone 32 mg + Bupropion 360 mg</div>
+
+      <div class="blocklab">預期減重</div>
+      <div class="pct" style="color:var(--con)">6–9% <small>／ 56 週</small></div>
+
+      <div class="blocklab">最佳適應族群</div>
+      <ul class="ck dot">
+        <li>情緒性進食、壓力型進食</li>
+        <li>甜食渴望感強烈、暴食傾向</li>
+        <li>合併輕度憂鬱</li>
+      </ul>
+
+      <div class="blocklab">常配</div>
+      <div class="chiprow">
+        <span class="chip">CTM</span><span class="chip">PRO</span><span class="chip">SYM</span><span class="chip">FIB</span>
+      </div>
+
+      <div class="callout">
+        <strong>禁用：</strong>癲癇病史（含熱性痙攣）、目前使用任何鴉片類止痛藥（急性戒斷）、MAOi（需間隔 ≥14 天）、急性戒酒／戒苯二氮平。<br>
+        <strong>黑盒警告：</strong>每診主動詢問情緒變化與自殺意念。
+      </div>
+      <div class="callout n">
+        <span class="corr">已更正</span> 原參考表寫「Bupropion 8 mg + Naltrexone 90 mg」，成分劑量互換。正確為 <strong>Naltrexone 8 mg + Bupropion 90 mg</strong>。
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 02 回診問診 ============ -->
+<section id="visit">
+  <div class="sechead">
+    <h2>回診問診 Checklist</h2>
+    <span class="note">每診必查・警示症狀・每 3 個月抽血</span>
+  </div>
+
+  <div class="card" style="margin-bottom:12px" data-drug="all" data-s="回診 基本測量 體重 BMI 腰圍 血壓 心率 累積減重 療程週數">
+    <div class="blocklab">每診共同測量</div>
+    <table>
+      <tr><th>體重 kg</th><th>BMI</th><th>腰圍 cm</th><th>血壓 mmHg／心率</th><th>本次／累積減重</th><th>療程週數</th></tr>
+      <tr>
+        <td style="color:var(--muted)">與上次比較</td>
+        <td style="color:var(--muted)">目標值</td>
+        <td style="color:var(--muted)">與上次比較</td>
+        <td style="color:var(--muted)">康纖芙必測</td>
+        <td style="color:var(--muted)">趨勢記錄</td>
+        <td style="color:var(--muted)">對照滴定表</td>
+      </tr>
+    </table>
+    <div class="callout i">建議同時對照 InBody：體重下降但骨骼肌同步下降，即使數字漂亮也需調整蛋白質與阻力訓練。見 <a href="#inbody">InBody 判讀</a>。</div>
+  </div>
+
+  <div class="grid g3">
+
+    <div class="card mj" data-drug="mj" data-s="猛健樂 回診 每診必查 體重 BMI 腰圍 血壓 心率 注射部位輪替 紅腫 硬結 噁心 嘔吐 排便習慣 食慾抑制 警示 上腹痛 背痛 胰臟炎 頸部腫塊 吞嚥困難 甲狀腺 劇烈嘔吐 脫水 視力急速改變 眼科">
+      <div class="card-title">猛健樂 Mounjaro</div>
+      <div class="card-sub">皮下注射 ／ 每週一次</div>
+
+      <div class="blocklab">每診必查</div>
+      <ul class="ck">
+        <li>體重、BMI、腰圍（記錄趨勢）</li>
+        <li>血壓、心率</li>
+        <li>注射部位輪替情形</li>
+        <li>注射部位反應（紅腫／硬結）</li>
+        <li>噁心／嘔吐頻率與程度</li>
+        <li>排便習慣改變</li>
+        <li>飲食量、飽足感變化</li>
+        <li>日常活動耐受度</li>
+      </ul>
+
+      <div class="blocklab">立即評估警示</div>
+      <ul class="ck bad">
+        <li>上腹痛 ＋ 背痛 → 急性胰臟炎</li>
+        <li>頸部腫塊／吞嚥困難 → 甲狀腺</li>
+        <li>劇烈嘔吐無法進食 → 脫水</li>
+        <li>視力急速改變 → 眼科評估</li>
+      </ul>
+
+      <div class="blocklab">手術／特殊情形</div>
+      <ul class="ck warn"><li>手術前至少停藥 1 週（胃排空延遲）</li></ul>
+    </div>
+
+    <div class="card ryb" data-drug="ryb" data-s="瑞倍勢 回診 服藥方式確認 空腹 120ml 30分鐘 整顆吞服 PPI Nexium 降低吸收 體重變化 胃食道逆流 噁心 腹瀉 便秘 生活作息 規律性 平台期 Wegovy 轉注射">
+      <div class="card-title">瑞倍勢 Rybelsus</div>
+      <div class="card-sub">口服 ／ 每日空腹</div>
+
+      <div class="blocklab">服藥方式再確認</div>
+      <ul class="ck chk">
+        <li>空腹服用（未進食任何食物）</li>
+        <li>清水 ≤ 120 ml 吞服（不可熱飲）</li>
+        <li>服後 ≥ 30 分鐘才進食</li>
+        <li>整顆吞服，不可嚼碎或切割</li>
+      </ul>
+      <ul class="ck warn"><li>PPI（<span class="chip">NEX</span>）同用可能降低吸收</li></ul>
+
+      <div class="blocklab">每診評估</div>
+      <ul class="ck">
+        <li>體重變化（預期 9–15%）</li>
+        <li>胃食道逆流症狀是否惡化</li>
+        <li>噁心、腹瀉、便秘</li>
+        <li>生活作息與服藥規律性</li>
+        <li>作息改變是否影響服藥時間</li>
+      </ul>
+
+      <div class="blocklab">立即評估警示</div>
+      <ul class="ck bad">
+        <li>上腹痛 → 胰臟炎排除</li>
+        <li>頸部腫塊 → 甲狀腺評估</li>
+      </ul>
+      <ul class="ck warn"><li>效果平台期 → 考慮轉 Wegovy 注射</li></ul>
+    </div>
+
+    <div class="card con" data-drug="con" data-s="康纖芙 回診 血壓 Bupropion 升高血壓 心率 食物渴望感 情緒性進食 睡眠品質 失眠 精神狀態 情緒變化 自殺 自傷 意念 黑盒警告 焦慮 躁動 鴉片類 癲癇 飲酒 備孕 避孕">
+      <div class="card-title">康纖芙 Contrave</div>
+      <div class="card-sub">口服 ／ 每日兩次</div>
+
+      <div class="blocklab">每診必查</div>
+      <ul class="ck">
+        <li>血壓（Bupropion 可升高血壓）</li>
+        <li>心率</li>
+        <li>食物渴望感改善程度</li>
+        <li>情緒性進食行為</li>
+        <li>睡眠品質（失眠常見）</li>
+        <li>頭痛／噁心（起始期）</li>
+      </ul>
+
+      <div class="blocklab">精神狀態評估（每診）</div>
+      <ul class="ck bad">
+        <li>主動詢問情緒變化</li>
+        <li>自殺或自傷意念篩查（黑盒警告）</li>
+      </ul>
+      <ul class="ck warn">
+        <li>焦慮／躁動是否加重</li>
+        <li>癲癇發作</li>
+      </ul>
+
+      <div class="blocklab">禁忌再確認（每診）</div>
+      <ul class="ck stop">
+        <li>是否使用任何鴉片類止痛藥？</li>
+        <li>是否有癲癇發作？</li>
+      </ul>
+      <ul class="ck warn">
+        <li>飲酒量是否增加？</li>
+        <li>備孕女性：停藥 2 個月再懷孕</li>
+        <li>育齡女性：避孕確認</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 03 調整策略 ============ -->
+<section id="adjust">
+  <div class="sechead">
+    <h2>用藥調整策略</h2>
+    <span class="note">依臨床情境 ／ 7 種常見問題</span>
+  </div>
+
+  <div class="grid g2">
+
+    <div class="card" data-drug="mj ryb" data-s="噁心 嚴重 嘔吐 GLP-1 GIP 猛健樂 瑞倍勢 延緩滴定 少量多餐 高脂 油膩 Domperidone Mosapride 睡前注射 脫水 電解質">
+      <div class="card-title" style="font-size:15.5px">噁心嚴重 <span class="tag mj">猛</span> <span class="tag ryb">瑞</span></div>
+      <div class="card-sub">GLP-1／GIP 類最常見停藥原因</div>
+      <ul class="ck dot">
+        <li>① 延緩劑量滴定 —— 維持當前劑量多 4 週</li>
+        <li>② 少量多餐、避免高脂油膩食物</li>
+        <li>③ 加開 <span class="chip">DOM</span> Domperidone 10 mg 或 <span class="chip">MOS</span> Mosapride 5 mg</li>
+        <li>④ 注射時間改在睡前（減少白天不適）</li>
+      </ul>
+      <div class="callout">嘔吐超過 3 天無法進食水 → 暫停藥物、補充電解質、回診評估脫水。</div>
+    </div>
+
+    <div class="card" data-drug="mj ryb con" data-s="效果停滯 平台期 體重不再下降 飲食回彈 上調劑量 Wegovy 轉換 32-40週 合併機轉">
+      <div class="card-title" style="font-size:15.5px">效果停滯・平台期 <span class="tag all">全</span></div>
+      <div class="card-sub">體重不再下降</div>
+      <ul class="ck dot">
+        <li>① 先確認飲食與運動是否退步</li>
+        <li>② 若耐受良好，嘗試上調至下一劑量</li>
+        <li>③ 瑞倍勢：考慮轉換 Wegovy 注射劑型</li>
+        <li>④ 康纖芙平台期：評估是否合併其他機轉藥物</li>
+      </ul>
+      <div class="callout i">GLP-1 減重平台期多在<strong>第 32–40 週</strong>出現；先排除飲食回彈再調藥。</div>
+    </div>
+
+    <div class="card con" data-drug="con" data-s="血壓上升 康纖芙 Bupropion 收縮壓 150 160 停藥 限鹽 減壓 Propranolol CCB Topiramate Phentermine">
+      <div class="card-title" style="font-size:15.5px">血壓上升 <span class="tag con">康</span></div>
+      <div class="card-sub">Bupropion 相關</div>
+      <ul class="ck dot">
+        <li>① 收縮壓 <span class="num">&gt; 150 mmHg</span> → 暫不升劑量</li>
+        <li>② 加強生活型態介入（限鹽、減壓）</li>
+        <li>③ 考慮加開 <span class="chip">PRO</span> Propranolol 10 mg 或 CCB</li>
+        <li>④ 血壓持續 <span class="num">&gt; 160</span> → 停藥評估</li>
+      </ul>
+      <div class="callout i">Bupropion 對血壓影響較 Phentermine 輕，但合併 Topiramate 時需特別監測。</div>
+    </div>
+
+    <div class="card" data-drug="mj ryb con" data-s="療效顯著 達標 維持劑量 停藥 反彈 2/3 體重 長期維持 6-12個月 最低有效劑量 行為介入">
+      <div class="card-title" style="font-size:15.5px">達標後維持 <span class="tag all">全</span></div>
+      <div class="card-sub">療效顯著、接近目標體重</div>
+      <ul class="ck dot">
+        <li>① 達到目標體重後改「維持劑量」，而非立即停藥</li>
+        <li>② GLP-1 類：停藥後平均反彈 <strong>2/3 體重</strong>，建議長期維持</li>
+        <li>③ 康纖芙：可降至最低有效劑量（每日 2 顆）</li>
+        <li>④ 配合行為介入與飲食計畫降低反彈風險</li>
+      </ul>
+      <div class="callout">停藥前務必告知回彈風險並安排追蹤，建議至少維持 <strong>6–12 個月</strong>。</div>
+    </div>
+
+    <div class="card con" data-drug="con" data-s="情緒性進食 渴望感強烈 康纖芙 最佳適應 4顆 最大劑量 CBT 行為認知治療 憂鬱症 Bupropion 抗憂鬱 合併 GLP-1">
+      <div class="card-title" style="font-size:15.5px">情緒性進食・渴望感強烈 <span class="tag con">康</span></div>
+      <div class="card-sub">康纖芙最佳適應族群</div>
+      <ul class="ck dot">
+        <li>① 此為康纖芙最佳適應族群</li>
+        <li>② 確保劑量已達 <span class="num">4 顆/日</span>（最大劑量）</li>
+        <li>③ 合併行為認知治療（CBT）效果更佳</li>
+        <li>④ 評估是否合併憂鬱症（Bupropion 具抗憂鬱作用）</li>
+      </ul>
+      <div class="callout i">若情緒改善但體重效果有限，可考慮合併 GLP-1 類藥物（注意交互作用）。</div>
+    </div>
+
+    <div class="card" data-drug="mj ryb" data-s="糖尿病前期 HbA1c 5.7 6.4 猛健樂 瑞倍勢 Metformin Jardiance SGLT-2 低血糖 磺醯脲類">
+      <div class="card-title" style="font-size:15.5px">合併糖尿病前期 <span class="tag mj">猛</span> <span class="tag ryb">瑞</span></div>
+      <div class="card-sub">HbA1c 5.7–6.4%</div>
+      <ul class="ck dot">
+        <li>① GLP-1／GIP 類為首選（兼顧減重與血糖）</li>
+        <li>② 可合併 <span class="chip">MET</span> Metformin 500 mg 強化胰島素敏感性</li>
+        <li>③ 合併 <span class="chip">JA10</span> Jardiance 10 mg：SGLT-2 強化排糖</li>
+        <li>④ 每 3 個月監測 HbA1c 與空腹血糖</li>
+      </ul>
+      <div class="callout n">注意低血糖風險：GLP-1 單獨使用風險低，<strong>合併磺醯脲類時需注意</strong>。</div>
+    </div>
+
+    <div class="card" data-drug="mj ryb con" data-s="便秘 困擾 水分 2000ml MgO Sennoside 膳食纖維 FIB 益倍速 腸阻塞 腹部硬塊 無排氣 影像學">
+      <div class="card-title" style="font-size:15.5px">便秘困擾 <span class="tag all">全</span></div>
+      <div class="card-sub">GLP-1 使用者與低碳飲食者常見</div>
+      <ul class="ck dot">
+        <li>① 加強水分攝取（每日 <span class="num">≥ 2000 ml</span>）</li>
+        <li>② 加開 <span class="chip">MGO</span> MgO 250 mg 或 <span class="chip">SEN</span> Sennoside 20 mg</li>
+        <li>③ 增加膳食纖維（<span class="chip">FIB</span> 益倍速）</li>
+        <li>④ GLP-1 引起者通常自行緩解，無需停藥</li>
+      </ul>
+      <div class="callout">區分便秘（常見）vs. <strong>腸阻塞</strong>（罕見但需排除）：腹部硬塊、完全無排氣排便 → 影像學檢查。</div>
+    </div>
+
+    <div class="card con" data-drug="con" data-s="失眠 焦慮 康纖芙 晚上劑量 下午4點 CTM DEX-CTM 助眠 降回劑量 Propranolol 自殺意念 精神科轉介">
+      <div class="card-title" style="font-size:15.5px">失眠／焦慮 <span class="tag con">康</span></div>
+      <div class="card-sub">康纖芙起始期常見</div>
+      <ul class="ck dot">
+        <li>① 晚上劑量改為<strong>下午 4 點前</strong>服用</li>
+        <li>② 若嚴重，可加開 <span class="chip">CTM</span> DEX-CTM 助眠</li>
+        <li>③ 評估是否降回第 2–3 週劑量、暫緩升劑</li>
+        <li>④ 焦慮嚴重 → 考慮加開 <span class="chip">PRO</span> Propranolol 10 mg</li>
+      </ul>
+      <div class="callout">區分藥物引起 vs. 原有焦慮症；<strong>若有自殺意念需立即停藥並精神科轉介</strong>。</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 04 族群搭配 ============ -->
+<section id="profile">
+  <div class="sechead">
+    <h2>依飲食習慣・體質族群搭配</h2>
+    <span class="note">9 種門診常見型</span>
+  </div>
+
+  <div class="grid g3">
+
+    <div class="card" data-drug="con mj" data-s="喜甜食 精緻澱粉 珍奶 麵包 甜點 手搖飲 餐後血糖 渴望 康纖芙 Mounjaro Acarbose FIB 山苦瓜 SKG 脹氣 Gascon">
+      <div class="card-title" style="font-size:15.5px">🍰 喜甜食・精緻澱粉</div>
+      <div class="card-sub">珍奶、麵包、甜點、手搖飲族</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">餐後血糖急升急降，引發強烈飢餓感與渴望。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>康纖芙</strong>：阻斷甜食獎勵迴路渴望感</li><li><strong>猛健樂</strong>：強力抑制食慾中樞</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">ACA</span><span class="chip">FIB</span><span class="chip">SKG</span><span class="chip">SYM</span><span class="chip">MGO</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>ACA 延緩糖吸收 → 降血糖峰值 → 減少渴望</li><li>FIB 飯前服 → 增加飽足感 → 減少甜食量</li></ul>
+      <div class="callout n">ACA 易脹氣，加 <span class="chip">GAS</span> Gascon。</div>
+    </div>
+
+    <div class="card" data-drug="mj" data-s="喜油炸 高脂肪 炸物 豬皮 奶油 肥肉 熱量密度 脂肪肝 Mounjaro Orlistat 歐仙 SYM 護肝 URS 膽結石 ADEK 脂溶性維生素 油性腹瀉">
+      <div class="card-title" style="font-size:15.5px">🍟 喜油炸・高脂肪飲食</div>
+      <div class="card-sub">炸物、豬皮、奶油、肥肉族</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">熱量密度高，飽和脂肪攝取過多，脂肪肝風險高。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>猛健樂</strong>：延緩胃排空、降低食量</li><li><strong>Orlistat</strong>：直接阻斷脂肪吸收約 30%</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">O12</span><span class="chip">SYM</span><span class="chip">URS</span><span class="chip">VIC</span><span class="chip">JA10</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>Orlistat 隨含脂肪餐服，無脂肪餐免服</li><li>SYM 必加（油膩飲食者脂肪肝盛行率極高）</li></ul>
+      <div class="callout n">需補充 ADEK 脂溶性維生素；告知油性腹瀉副作用，可從 <span class="chip">O06</span> 低劑量試起。</div>
+    </div>
+
+    <div class="card con" data-drug="con" data-s="情緒性進食 壓力型 心情差 夜間暴食 意志力 康纖芙 首選 Fluoxetine PRZ 憂鬱 CTM PRO CBT 自殺意念">
+      <div class="card-title" style="font-size:15.5px">😔 情緒性進食・壓力型</div>
+      <div class="card-sub">心情差就吃、夜間暴食、壓力大</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">飲食行為受情緒驅動，意志力難以控制。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>康纖芙（首選）</strong>：專門阻斷獎勵迴路</li><li><span class="chip">PRZ</span> Fluoxetine：合併輕度憂鬱時</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">Con</span><span class="chip">CTM</span><span class="chip">PRO</span><span class="chip">SYM</span><span class="chip">FIB</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>Bupropion 同時具輕度抗憂鬱效果</li><li>建議合併 CBT 行為認知治療</li></ul>
+      <div class="callout">每診主動詢問情緒狀態與自殺意念。</div>
+    </div>
+
+    <div class="card" data-drug="mj" data-s="PCOS 多囊卵巢 胰島素阻抗 代謝症候群 腹型肥胖 高胰島素血症 Mounjaro Metformin SPI Spironolactone 抗雄 多毛 痘痘 BCO B12 血鉀">
+      <div class="card-title" style="font-size:15.5px">🔬 PCOS ／ 胰島素阻抗</div>
+      <div class="card-sub">多囊卵巢、代謝症候群、腹型肥胖</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">高胰島素血症驅動脂肪囤積，單靠飲食難減重。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>猛健樂</strong>：雙重改善血糖與體重</li><li><span class="chip">MET</span> Metformin：PCOS 首選基礎藥</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">MET</span><span class="chip">JA10</span><span class="chip">SPI</span><span class="chip">SYM</span><span class="chip">BCO</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>SPI 兼具抗雄性素效果（多毛／痘痘）</li><li>BCO 必補（MET 導致 B12 流失）</li></ul>
+      <div class="callout n">監測血鉀（SPI ＋ ACEI／ARB 同用時）。</div>
+    </div>
+
+    <div class="card" data-drug="mj ryb" data-s="糖尿病前期 血糖偏高 HbA1c 5.7 6.4 空腹血糖 Mounjaro Rybelsus JA10 MET ACA SGLT-2 雙重排糖 磺醯脲類 低血糖">
+      <div class="card-title" style="font-size:15.5px">🩸 糖尿病前期・血糖偏高</div>
+      <div class="card-sub">HbA1c 5.7–6.4%、空腹血糖偏高</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">血糖控制不佳加速脂肪囤積，需雙管齊下。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>猛健樂 ／ 瑞倍勢</strong>：兼顧減重＋血糖</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">JA10</span><span class="chip">MET</span><span class="chip">ACA</span><span class="chip">SYM</span><span class="chip">BCO</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>GLP-1 ＋ SGLT-2 雙重排糖機轉</li><li>每 3 個月監測 HbA1c、空腹血糖</li></ul>
+      <div class="callout n">合併磺醯脲類時注意低血糖。</div>
+    </div>
+
+    <div class="card" data-drug="con mj" data-s="夜間進食 宵夜 睡前大吃 追劇零食 輪班 代謝率低 康纖芙 下午4點 CTM 助眠 皮質醇 睡眠呼吸中止症">
+      <div class="card-title" style="font-size:15.5px">🌙 夜間進食・宵夜族</div>
+      <div class="card-sub">睡前大吃、追劇零食、輪班工作者</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">夜間代謝率低，熱量更易囤積為脂肪。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>康纖芙</strong>：阻斷夜間進食獎勵感</li><li><strong>猛健樂</strong>：全日抑制食慾</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">Con</span><span class="chip">FIB</span><span class="chip">CTM</span><span class="chip">SYM</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>康纖芙晚上劑量改下午 4 點前服（減失眠）</li><li>睡眠改善 → 夜間皮質醇下降 → 食慾改善</li></ul>
+      <div class="callout n">評估睡眠呼吸中止症（肥胖常見）。</div>
+    </div>
+
+    <div class="card" data-drug="mj" data-s="久坐 代謝低落 辦公族 疲勞 基礎代謝率低 肌肉量低 Mounjaro JA10 被動排糖 CoQ10 QTE BCO VIC 步行30分">
+      <div class="card-title" style="font-size:15.5px">🛋️ 久坐・代謝低落</div>
+      <div class="card-sub">辦公族、疲勞感重、基礎代謝率低</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">熱量消耗不足，肌肉量低，代謝率下降。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>猛健樂</strong>：最強效減重主力</li><li><span class="chip">JA10</span>：被動排糖不需運動</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">JA10</span><span class="chip">QTE</span><span class="chip">BCO</span><span class="chip">SYM</span><span class="chip">VIC</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>QTE CoQ10 改善粒線體能量、減少疲勞感</li><li>BCO B 群支持能量代謝</li></ul>
+      <div class="callout n">積極鼓勵最低限度活動（每日步行 30 分）。</div>
+    </div>
+
+    <div class="card" data-drug="mj" data-s="水腫型 體重波動大 早晚體重差 臉腫 腳腫 重鹹 水分滯留 高鈉 靜脈回流 Jardiance 利尿 HCTZ THI SPI 血鉀 Furosemide LAS">
+      <div class="card-title" style="font-size:15.5px">💧 水腫型・體重波動大</div>
+      <div class="card-sub">早晚體重差大、臉腫腳腫、重鹹飲食</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">水分滯留、高鈉飲食、靜脈回流不良。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><span class="chip">JA10</span> Jardiance：利尿＋排糖雙效</li><li><span class="chip">THI</span> HCTZ：高血壓合併水腫</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">JA10</span><span class="chip">THI</span><span class="chip">SPI</span><span class="chip">SYM</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>區分真性脂肪與水分：利尿後再評估真實體重</li><li>THI 需監測血鉀（K）</li></ul>
+      <div class="callout n"><span class="chip">LAS</span> Furosemide 僅急性水腫短期使用。</div>
+    </div>
+
+    <div class="card" data-drug="mj con" data-s="更年期 中年女性 40 55歲 腹部肥胖 代謝下降 雌激素 腹型脂肪 Mounjaro 康纖芙 MET SYM VIC BCO FIB TSH 甲狀腺 Eltroxin">
+      <div class="card-title" style="font-size:15.5px">🌸 更年期・中年女性</div>
+      <div class="card-sub">40–55 歲、腹部肥胖、代謝下降</div>
+      <div class="blocklab">核心問題</div>
+      <p style="font-size:13px">雌激素下降 → 腹型脂肪囤積、基礎代謝率降低。</p>
+      <div class="blocklab">主力藥</div>
+      <ul class="ck dot"><li><strong>猛健樂</strong>：最佳主力</li><li><strong>康纖芙</strong>：合併情緒性進食時</li></ul>
+      <div class="blocklab">加藥搭配</div>
+      <div class="chiprow"><span class="chip">MET</span><span class="chip">SYM</span><span class="chip">VIC</span><span class="chip">BCO</span><span class="chip">FIB</span></div>
+      <div class="blocklab">組合邏輯</div>
+      <ul class="ck dot"><li>腹部脂肪對 GLP-1 類反應良好</li><li>確認甲狀腺功能（TSH）是否正常</li></ul>
+      <div class="callout n"><span class="chip">ELT</span> 甲狀腺素僅在 TSH 異常時使用。</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 05 標準組合 ============ -->
+<section id="combo">
+  <div class="sechead">
+    <h2>常用標準組合速查</h2>
+    <span class="note">8 組代號 ／ 開方時直接對應</span>
+  </div>
+
+  <div class="card" data-drug="all" data-s="標準組合 速查 代號 開方 處方組合">
+    <table>
+      <tr><th style="width:64px">代號</th><th>適合族群</th><th>主藥</th><th>加藥組合</th><th>保健品</th><th>特別注意</th></tr>
+      <tr data-drug="con mj" data-s="甜A 喜甜食 精緻澱粉 康纖芙 猛健樂 ACA GAS SYM FIB BCO 脹氣">
+        <td class="num"><strong>甜 A</strong></td><td>喜甜食、精緻澱粉</td><td>康纖芙 或 猛健樂</td>
+        <td><span class="chip">ACA</span><span class="chip">GAS</span></td>
+        <td><span class="chip">SYM</span><span class="chip">FIB</span><span class="chip">BCO</span></td>
+        <td>ACA 必配 GAS 消脹氣</td>
+      </tr>
+      <tr data-drug="mj" data-s="炸B 喜油炸 高脂肪 猛健樂 O12 URS 膽結石 SYM VIC ADEK 脂溶性">
+        <td class="num"><strong>炸 B</strong></td><td>喜油炸、高脂肪飲食</td><td>猛健樂</td>
+        <td><span class="chip">O12</span> 隨含脂餐 ＋ <span class="chip">URS</span> 防膽結石</td>
+        <td><span class="chip">SYM</span><span class="chip">VIC</span> ＋ ADEK</td>
+        <td>O12 需補脂溶性維生素</td>
+      </tr>
+      <tr data-drug="con" data-s="壓C 情緒性進食 壓力型 康纖芙 CTM 失眠 PRO 焦慮 SYM FIB 自殺意念">
+        <td class="num"><strong>壓 C</strong></td><td>情緒性進食、壓力型</td><td>康纖芙（首選）</td>
+        <td><span class="chip">CTM</span> 失眠 ＋ <span class="chip">PRO</span> 焦慮</td>
+        <td><span class="chip">SYM</span><span class="chip">FIB</span></td>
+        <td style="color:var(--alert)">每診詢問情緒／自殺意念</td>
+      </tr>
+      <tr data-drug="mj" data-s="多D PCOS 胰島素阻抗 猛健樂 MET SPI JA10 SYM BCO 血鉀">
+        <td class="num"><strong>多 D</strong></td><td>PCOS、胰島素阻抗</td><td>猛健樂</td>
+        <td><span class="chip">MET</span> 500mg ＋ <span class="chip">SPI</span> 25mg ＋ <span class="chip">JA10</span></td>
+        <td><span class="chip">SYM</span><span class="chip">BCO</span></td>
+        <td>監測血鉀（SPI）</td>
+      </tr>
+      <tr data-drug="mj ryb" data-s="糖E 糖尿病前期 HbA1c 猛健樂 瑞倍勢 JA10 MET ACA SYM BCO">
+        <td class="num"><strong>糖 E</strong></td><td>糖尿病前期 HbA1c 5.7–6.4%</td><td>猛健樂 或 瑞倍勢</td>
+        <td><span class="chip">JA10</span><span class="chip">MET</span><span class="chip">ACA</span></td>
+        <td><span class="chip">SYM</span><span class="chip">BCO</span></td>
+        <td>每 3 月追蹤 HbA1c</td>
+      </tr>
+      <tr data-drug="con mj" data-s="夜F 夜間進食 宵夜 康纖芙 猛健樂 CTM 助眠 SYM FIB 下午4點">
+        <td class="num"><strong>夜 F</strong></td><td>夜間進食、宵夜族</td><td>康纖芙 或 猛健樂</td>
+        <td><span class="chip">CTM</span> 睡前助眠</td>
+        <td><span class="chip">SYM</span><span class="chip">FIB</span></td>
+        <td>康纖芙晚上劑量改下午 4 點前</td>
+      </tr>
+      <tr data-drug="mj" data-s="久G 久坐 代謝低落 猛健樂 JA10 被動排糖 SYM QTE BCO VIC 疲勞">
+        <td class="num"><strong>久 G</strong></td><td>久坐、代謝低落</td><td>猛健樂</td>
+        <td><span class="chip">JA10</span> 被動排糖</td>
+        <td><span class="chip">SYM</span><span class="chip">QTE</span><span class="chip">BCO</span><span class="chip">VIC</span></td>
+        <td>QTE 改善疲勞感</td>
+      </tr>
+      <tr data-drug="mj" data-s="腫H 水腫型 體重波動 猛健樂 JA10 利尿 THI 高血壓 SYM MGO 電解質">
+        <td class="num"><strong>腫 H</strong></td><td>水腫型、體重波動大</td><td>猛健樂</td>
+        <td><span class="chip">JA10</span> 利尿 ＋ <span class="chip">THI</span> 高血壓合併</td>
+        <td><span class="chip">SYM</span><span class="chip">MGO</span></td>
+        <td>監測電解質 K／Na</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 06 絕對禁忌 ============ -->
+<section id="contra">
+  <div class="sechead">
+    <h2>絕對禁忌總整理</h2>
+    <span class="note">每次回診再確認</span>
+  </div>
+
+  <div class="card" style="border-left:3px solid var(--alert)" data-drug="all" data-s="絕對禁忌 甲狀腺髓質癌 MTC MEN2 多發性內分泌腫瘤 胰臟炎 癲癇 熱性痙攣 MAOi 鴉片類 戒酒 苯二氮平 高血壓 180 eGFR 30 SGLT-2 懷孕 Topiramate 避孕 Levothyroxine 心律不整">
+    <div class="grid g2" style="gap:0 24px">
+      <div>
+        <div class="blocklab">GLP-1 ／ GIP 類（猛健樂・瑞倍勢）</div>
+        <ul class="ck stop">
+          <li>甲狀腺髓質癌（MTC）個人或家族史</li>
+          <li>MEN2（多發性內分泌腫瘤第 2 型）</li>
+          <li>急性胰臟炎史或慢性胰臟炎</li>
+        </ul>
+        <div class="blocklab">其他類</div>
+        <ul class="ck stop">
+          <li>eGFR &lt; 30 → 禁用 SGLT-2（Jardiance）</li>
+          <li>甲狀腺功能正常者 → 禁開 Levothyroxine（心律不整風險）</li>
+        </ul>
+      </div>
+      <div>
+        <div class="blocklab">康纖芙 Contrave</div>
+        <ul class="ck stop">
+          <li>癲癇病史（含熱性痙攣史）</li>
+          <li>目前使用 MAOi（停藥需間隔 ≥ 14 天）</li>
+          <li>目前使用任何鴉片類止痛藥（急性戒斷）</li>
+          <li>急性戒酒／急性戒苯二氮平</li>
+          <li>未控制高血壓（收縮壓 &gt; 180）＝ 相對禁忌</li>
+        </ul>
+        <div class="blocklab">生育相關</div>
+        <ul class="ck stop">
+          <li>懷孕／計畫懷孕 → 停用所有減重藥物</li>
+          <li>Topiramate 育齡女性 → 強制避孕並書面知情同意</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 抽血監測 ============ -->
+<section id="labs">
+  <div class="sechead">
+    <h2>抽血監測</h2>
+    <span class="note">每 3 個月</span>
+  </div>
+
+  <div class="card" data-drug="all" data-s="抽血 監測 檢驗 每3個月 追蹤">
+    <table>
+      <tr><th>項目</th><th>單位／目標</th><th>臨床意義</th><th>對象</th></tr>
+      <tr><td><strong>HbA1c</strong></td><td class="num">目標 &lt; 5.7%</td><td>血糖控制、糖尿病前期追蹤</td><td><span class="tag all">全</span></td></tr>
+      <tr><td><strong>空腹血糖 FBG</strong></td><td class="num">mg/dL</td><td>同上</td><td><span class="tag all">全</span></td></tr>
+      <tr><td><strong>ALT ／ AST</strong></td><td class="num">U/L</td><td>肝功能、脂肪肝追蹤</td><td><span class="tag all">全</span></td></tr>
+      <tr><td><strong>血脂 LDL／TG／HDL</strong></td><td class="num">mg/dL</td><td>心血管風險</td><td><span class="tag all">全</span></td></tr>
+      <tr><td><strong>腎功能 Cr／eGFR</strong></td><td class="num">mL/min/1.73m²</td><td>eGFR &lt; 30 禁用 SGLT-2</td><td><span class="tag all">全</span></td></tr>
+      <tr><td><strong>尿酸 Uric Acid</strong></td><td class="num">mg/dL</td><td>代謝症候群指標</td><td>視需要</td></tr>
+      <tr><td><strong>電解質 K／Na</strong></td><td class="num">mEq/L</td><td>利尿劑（THI／SPI／LAS）使用者必測</td><td>利尿劑使用者</td></tr>
+      <tr><td><strong>TSH</strong></td><td class="num">μIU/mL</td><td>甲狀腺功能；異常才給 Levothyroxine</td><td>視需要追蹤</td></tr>
+      <tr><td><strong>維生素 B12</strong></td><td class="num">pg/mL</td><td>Metformin 長期使用者流失</td><td>MET 使用者</td></tr>
+    </table>
+    <div class="callout i">回診時同步記錄：下次回診日期・下次劑量計畫・是否需抽血。</div>
+  </div>
+</section>
+
+<!-- ============ 08 處方速查 ============ -->
+<section id="formulary">
+  <div class="sechead">
+    <h2>處方單常用藥物速查</h2>
+    <span class="note">40+ 品項 ／ 搜尋縮寫碼最快</span>
+  </div>
+
+  <div class="card" data-drug="all" data-s="處方單 速查 藥品清單 縮寫碼">
+    <div class="blocklab">排油排糖・代謝 ANTI-OBESITY / METABOLIC</div>
+    <table>
+      <tr><th style="width:52px">碼</th><th style="width:190px">藥品</th><th>機轉／用途</th><th style="width:230px">減重情境用法</th></tr>
+      <tr data-s="O12 Orlistat 120mg 歐仙 Xenical 胰脂肪酶抑制劑 阻斷腸道脂肪吸收 30% 油性腹瀉"><td class="num"><strong>O12</strong></td><td>Orlistat 120mg<br><span style="color:var(--muted);font-size:11.5px">歐仙 · Xenical</span></td><td>胰脂肪酶抑制劑，阻斷腸道吸收約 30% 飲食脂肪</td><td>隨含脂肪餐 每日三次；該餐無脂肪可略過</td></tr>
+      <tr data-s="O06 Orlistat 60mg 歐纖 Alli OTC 低劑量 入門"><td class="num"><strong>O06</strong></td><td>Orlistat 60mg<br><span style="color:var(--muted);font-size:11.5px">歐纖 · Alli</span></td><td>同上，低劑量 OTC 版本，副作用較輕</td><td>隨含脂肪餐 每日三次；入門首選</td></tr>
+      <tr data-s="JA10 Jardiance 10mg 恩排糖 SGLT-2 抑制劑 排糖 70g 利尿 護心腎 eGFR 30"><td class="num"><strong>JA10</strong></td><td>Jardiance 10mg<br><span style="color:var(--muted);font-size:11.5px">恩排糖膜衣錠</span></td><td>SGLT-2 抑制劑，促進腎臟排糖（~70 g/日），利尿＋護心腎</td><td>每日早上，與食物無關；利尿效果同步減重</td></tr>
+      <tr data-s="JA25 Jardiance 25mg 恩排糖 SGLT-2 高劑量 血糖偏高"><td class="num"><strong>JA25</strong></td><td>Jardiance 25mg<br><span style="color:var(--muted);font-size:11.5px">恩排糖膜衣錠</span></td><td>SGLT-2 抑制劑高劑量，排糖效果更強</td><td>每日早上；合併血糖偏高患者優先</td></tr>
+      <tr data-s="JAD Jardiance Duo 12.5 850 恩美糖 Empagliflozin Metformin 複方 胰島素阻抗"><td class="num"><strong>JAD</strong></td><td>Jardiance Duo 12.5/850mg<br><span style="color:var(--muted);font-size:11.5px">恩美糖膜衣錠</span></td><td>Empagliflozin ＋ Metformin 複方，雙機轉協同</td><td>隨餐；血糖偏高 ＋ 胰島素阻抗患者</td></tr>
+      <tr data-s="ACA Acarbose 50mg 志樂恆 抵克醣 Glucobay 葡萄糖苷酶抑制劑 延緩碳水吸收 餐後血糖 脹氣"><td class="num"><strong>ACA</strong></td><td>Acarbose 50mg<br><span style="color:var(--muted);font-size:11.5px">志樂恆／抵克醣 · Glucobay</span></td><td>α-葡萄糖苷酶抑制劑，延緩碳水吸收、降餐後血糖峰</td><td>隨第一口飯嚼碎 每日三次；易脹氣需配 GAS</td></tr>
+      <tr data-s="MET Metformin 500mg 寬樂醣 Glucophage 肝糖 胰島素阻抗 食慾抑制 PCOS B12"><td class="num"><strong>MET</strong></td><td>Metformin 500mg<br><span style="color:var(--muted);font-size:11.5px">寬樂醣 中化 · Glucophage</span></td><td>減少肝糖輸出、改善胰島素阻抗；輕度食慾抑制</td><td>隨餐；PCOS、胰島素阻抗性肥胖首選輔助（配 BCO）</td></tr>
+    </table>
+
+    <div class="blocklab">腸胃對症 GASTROINTESTINAL</div>
+    <table>
+      <tr><th style="width:52px">碼</th><th style="width:190px">藥品</th><th>機轉／用途</th><th style="width:230px">減重情境用法</th></tr>
+      <tr data-s="MOS Mosapride 5mg 排利空 Gasmotin 5-HT4 促效 腸胃蠕動 GLP-1 胃脹 滯食"><td class="num"><strong>MOS</strong></td><td>Mosapride 5mg<br><span style="color:var(--muted);font-size:11.5px">排利空 · Gasmotin</span></td><td>選擇性 5-HT4 促效劑，促進腸胃蠕動</td><td>飯前；改善 GLP-1 引起胃脹滯食感</td></tr>
+      <tr data-s="DOM Domperidone 10mg 鎮吐寧 Motilium 多巴胺拮抗劑 止吐 促腸蠕動 噁心 嘔吐 心臟病"><td class="num"><strong>DOM</strong></td><td>Domperidone 10mg<br><span style="color:var(--muted);font-size:11.5px">鎮吐寧 明德 · Motilium</span></td><td>多巴胺拮抗劑（周邊），止吐＋促腸蠕動</td><td>飯前 30 min；GLP-1 引起噁心嘔吐。心臟病慎用</td></tr>
+      <tr data-s="MYL Mylanta 欣胃立康 制酸 消脹 Simethicone 胃灼熱"><td class="num"><strong>MYL</strong></td><td>Mylanta（清涼）<br><span style="color:var(--muted);font-size:11.5px">欣胃立康 杏輝</span></td><td>Al/Mg 氫氧化物 ＋ Simethicone；制酸＋消脹</td><td>飯後 1 h 或症狀時；胃酸過多、胃灼熱</td></tr>
+      <tr data-s="SEN Sennoside 20mg 快便 Senokot 大腸刺激性 緩瀉 便秘"><td class="num"><strong>SEN</strong></td><td>Sennoside 20mg<br><span style="color:var(--muted);font-size:11.5px">快便 瑞士 · Senokot</span></td><td>大腸刺激性緩瀉劑</td><td>睡前；便秘（低碳飲食、GLP-1 使用者）</td></tr>
+      <tr data-s="MGO MgO 250mg 氧化鎂 滲透性緩瀉 制酸 便秘 首選 溫和"><td class="num"><strong>MGO</strong></td><td>MgO 250mg<br><span style="color:var(--muted);font-size:11.5px">氧化鎂 榮民</span></td><td>滲透性緩瀉、制酸</td><td>睡前或三餐後；輕度便秘首選，較溫和</td></tr>
+      <tr data-s="GAS Gascon Econ 40mg 益康 Dimethicone 消泡劑 脹氣 Acarbose"><td class="num"><strong>GAS</strong></td><td>Gascon/Econ 40mg<br><span style="color:var(--muted);font-size:11.5px">益康 信隆 · Gascon</span></td><td>Dimethicone 消泡劑，消除腸胃脹氣</td><td>飯後；Acarbose 引起腸脹氣</td></tr>
+      <tr data-s="STR Strocain 舒胃寧 解痙攣 抗膽鹼 局麻 腸胃痙攣 腹痛"><td class="num"><strong>STR</strong></td><td>Strocain<br><span style="color:var(--muted);font-size:11.5px">舒胃寧 利達</span></td><td>解痙攣（抗膽鹼）＋局麻，緩解腸胃痙攣</td><td>症狀時；腹部痙攣性疼痛</td></tr>
+      <tr data-s="NEX Nexium 40mg 耐適恩 PPI 質子泵抑制劑 胃酸 胃食道逆流 Rybelsus 禁用 降低吸收"><td class="num"><strong>NEX</strong></td><td>Nexium 40mg<br><span style="color:var(--muted);font-size:11.5px">耐適恩 AZ</span></td><td>PPI（質子泵抑制劑），強效抑制胃酸</td><td>早餐前 30 min；GLP-1 引起胃食道逆流。<strong style="color:var(--alert)">瑞倍勢患者勿用</strong></td></tr>
+      <tr data-s="FAM Famotidine 20mg Pepcid H2 受體拮抗劑 胃酸 PPI 替代 Rybelsus"><td class="num"><strong>FAM</strong></td><td>Famotidine 20mg<br><span style="color:var(--muted);font-size:11.5px">Pepcid</span></td><td>H2 受體拮抗劑，抑制胃酸（輕度）</td><td>飯後或睡前；PPI 替代選項，<strong>瑞倍勢患者用此</strong></td></tr>
+      <tr data-s="URS Ursolic 100mg 膽速力 Ursofalk 熊去氧膽酸 UDCA 利膽 保肝 膽固醇結石 快速減重"><td class="num"><strong>URS</strong></td><td>Ursolic 100mg<br><span style="color:var(--muted);font-size:11.5px">膽速力 政德 · Ursofalk</span></td><td>熊去氧膽酸，利膽保肝、溶解膽固醇結石</td><td>隨餐或睡前；減重 &gt;1.5 kg/週 者預防膽結石</td></tr>
+    </table>
+
+    <div class="blocklab">保健品 NUTRACEUTICALS</div>
+    <table>
+      <tr><th style="width:52px">碼</th><th style="width:190px">品項</th><th>機轉／用途</th><th style="width:230px">用法</th></tr>
+      <tr data-s="SYM Silymarin 150mg 斯麗肝 Legalon 水飛薊素 護肝 抗氧化 脂肪肝"><td class="num"><strong>SYM</strong></td><td>Silymarin 150mg<br><span style="color:var(--muted);font-size:11.5px">斯麗肝膠囊 · Legalon</span></td><td>水飛薊素，護肝抗氧化、改善脂肪肝</td><td>隨餐；肥胖合併脂肪肝患者必備（幾乎全體適用）</td></tr>
+      <tr data-s="FIB 益倍速 纖維錠 水溶性膳食纖維 飽足感 腸道菌相 便秘"><td class="num"><strong>FIB</strong></td><td>益倍速纖維錠<br><span style="color:var(--muted);font-size:11.5px">速溶纖維錠</span></td><td>水溶性膳食纖維，增加飽足感、改善腸道菌相</td><td>飯前配大量水；增加飽足感、改善便秘</td></tr>
+      <tr data-s="BCO 複方維他命B B1 B2 B6 B12 代謝輔酶 低碳 Metformin"><td class="num"><strong>BCO</strong></td><td>複方維他命 B<br><span style="color:var(--muted);font-size:11.5px">B1·B2·B6·B12</span></td><td>代謝輔酶群，能量代謝必需</td><td>早餐後；低碳飲食、Metformin 使用者必補</td></tr>
+      <tr data-s="VIC Vitamin C 1250 500 200mg 抗氧化 膠原蛋白 免疫"><td class="num"><strong>VIC</strong></td><td>Vitamin C<br><span style="color:var(--muted);font-size:11.5px">1250／500／200 mg</span></td><td>抗氧化、膠原蛋白合成、免疫支持</td><td>隨餐；低熱量飲食補充、快速減重期抗氧化</td></tr>
+      <tr data-s="QTE CoQ10 20mg 依利原 粒線體輔酶 抗氧化 能量代謝 疲勞"><td class="num"><strong>QTE</strong></td><td>CoQ10 20mg<br><span style="color:var(--muted);font-size:11.5px">依利原膠囊</span></td><td>粒線體輔酶，抗氧化、輔助能量代謝</td><td>隨餐；疲勞感重、代謝下降患者</td></tr>
+      <tr data-s="CHI 甲殼美纖維 幾丁聚醣 吸附腸道脂肪 延緩糖分吸收"><td class="num"><strong>CHI</strong></td><td>甲殼美纖維<br><span style="color:var(--muted);font-size:11.5px">幾丁聚醣</span></td><td>吸附腸道脂肪、延緩糖分吸收</td><td>飯前；輔助減少脂肪吸收</td></tr>
+      <tr data-s="KKF 鮮然元素膠囊 非洲芒果 抑制食慾 脂肪代謝"><td class="num"><strong>KKF</strong></td><td>鮮然元素膠囊<br><span style="color:var(--muted);font-size:11.5px">非洲芒果</span></td><td>聲稱抑制食慾、改善脂肪代謝</td><td>飯前；輔助使用</td></tr>
+      <tr data-s="SKG 山苦瓜膠囊 醣纖脂 血糖控制 延緩糖分吸收"><td class="num"><strong>SKG</strong></td><td>山苦瓜膠囊<br><span style="color:var(--muted);font-size:11.5px">醣纖脂</span></td><td>輔助血糖控制、延緩糖分吸收</td><td>飯前；血糖偏高輔助</td></tr>
+      <tr data-s="HCA 藤黃果 羥基檸檬酸 ATP-citrate lyase 抑制脂肪合成"><td class="num"><strong>HCA</strong></td><td>藤黃果<br><span style="color:var(--muted);font-size:11.5px">羥基檸檬酸</span></td><td>抑制脂肪合成（ATP-citrate lyase 抑制）</td><td>飯前 30 min；輔助減少脂肪合成</td></tr>
+    </table>
+
+    <div class="blocklab">輔助・其他 ADJUNCT</div>
+    <table>
+      <tr><th style="width:52px">碼</th><th style="width:190px">藥品</th><th>機轉／用途</th><th style="width:230px">用法・注意</th></tr>
+      <tr data-s="25T 50T Topiramate 25 50mg 妥泰 Topamax 抗癲癇 中樞抑制食慾 獎勵迴路 Bupropion 平台期 Pregnancy X 避孕"><td class="num"><strong>25T<br>50T</strong></td><td>Topiramate 25/50mg<br><span style="color:var(--muted);font-size:11.5px">妥泰 楊森 · Topamax</span></td><td>抗癲癇藥，中樞抑制食慾、影響獎勵迴路</td><td>睡前（減少認知副作用）；常與 Bupropion 合用。<strong style="color:var(--alert)">育齡女性 Pregnancy X，強制避孕</strong></td></tr>
+      <tr data-s="CTM DEX-CTM 特息敏 Dexchlorpheniramine 第一代抗組織胺 鎮靜 助眠 康纖芙 失眠 開車"><td class="num"><strong>CTM</strong></td><td>DEX-CTM<br><span style="color:var(--muted);font-size:11.5px">特息敏錠 健喬</span></td><td>第一代抗組織胺，鎮靜助眠＋抗過敏</td><td>睡前；康纖芙引起失眠的輔助助眠。白天避免開車</td></tr>
+      <tr data-s="PRO Cardolol Propranolol 10mg 心康樂 beta blocker 降心率 血壓 抗焦慮 心悸 氣喘禁用"><td class="num"><strong>PRO</strong></td><td>Cardolol 10mg<br><span style="color:var(--muted);font-size:11.5px">心康樂錠 榮民 · Propranolol</span></td><td>非選擇性 β-blocker，降心率、血壓、抗焦慮</td><td>依症狀；緩解 Topiramate／EPD 引起心悸、焦慮。<strong style="color:var(--alert)">氣喘禁用</strong></td></tr>
+      <tr data-s="PRZ Fluoxetine 20mg 禧濱 Prozac SSRI 抗憂鬱 體重下降 情緒性進食"><td class="num"><strong>PRZ</strong></td><td>Fluoxetine 20mg<br><span style="color:var(--muted);font-size:11.5px">禧濱 中化 · Prozac</span></td><td>SSRI 抗憂鬱藥，短期有體重下降效果</td><td>早上；情緒性進食、合併輕度憂鬱</td></tr>
+      <tr data-s="EPD Methylephedrine 25mg 鹽酸甲基麻黃素 交感神經興奮劑 代謝率 食慾抑制 台灣管制藥品"><td class="num"><strong>EPD</strong></td><td>Methylephedrine 25mg<br><span style="color:var(--muted);font-size:11.5px">鹽酸甲基麻黃素</span></td><td>交感神經興奮劑，提高代謝率、抑制食慾</td><td>早上；短期代謝促進。<strong style="color:var(--alert)">台灣管制藥品</strong></td></tr>
+      <tr data-s="THI Hydrochlorothiazide HCTZ 25mg 強生 噻嗪類利尿劑 降血壓 水腫 血鉀"><td class="num"><strong>THI</strong></td><td>HCTZ 25mg<br><span style="color:var(--muted);font-size:11.5px">強生 · Hydrochlorothiazide</span></td><td>噻嗪類利尿劑，降血壓、去除水腫</td><td>早上；水腫型體重增加、高血壓合併肥胖。監測 K</td></tr>
+      <tr data-s="SPI Spironolactone 25mg 使洛利通 Aldactone 保鉀利尿劑 抗雄性素 PCOS 水腫 血鉀"><td class="num"><strong>SPI</strong></td><td>Spironolactone 25mg<br><span style="color:var(--muted);font-size:11.5px">使洛利通 陽生 · Aldactone</span></td><td>保鉀利尿劑＋抗雄性素</td><td>早上；PCOS（多毛／痘痘）、水腫型體重。監測 K</td></tr>
+      <tr data-s="LAS Lysix 40mg 克利淨錠 Lasix Furosemide 迴路利尿劑 急性水腫 短期"><td class="num"><strong>LAS</strong></td><td>Lysix 40mg<br><span style="color:var(--muted);font-size:11.5px">克利淨錠 大豐 · Furosemide</span></td><td>迴路利尿劑（強效），快速去除水腫</td><td>早上；<strong>僅短期急性水腫</strong>，非脂肪消除</td></tr>
+      <tr data-s="ELT Levothyroxine 50mcg 昂特欣 Eltroxin 甲狀腺素 TSH 異常 心律不整"><td class="num"><strong>ELT</strong></td><td>Levothyroxine 50mcg<br><span style="color:var(--muted);font-size:11.5px">昂特欣 安沛 · Eltroxin</span></td><td>甲狀腺素補充</td><td>早餐前 30 min 空腹；<strong style="color:var(--alert)">僅用於 TSH 異常患者</strong></td></tr>
+      <tr data-s="KFL Cephalexin 500mg 賜福力欣 Keflex 第一代頭孢菌素 抗生素 SGLT-2 泌尿道感染"><td class="num"><strong>KFL</strong></td><td>Cephalexin 500mg<br><span style="color:var(--muted);font-size:11.5px">賜福力欣 優良 · Keflex</span></td><td>第一代頭孢菌素抗生素</td><td>隨餐；SGLT-2 使用者泌尿道感染時</td></tr>
+      <tr data-s="ALE Allegra 60mg 艾來 Fexofenadine 第二代抗組織胺 非鎮靜 過敏"><td class="num"><strong>ALE</strong></td><td>Allegra 60mg<br><span style="color:var(--muted);font-size:11.5px">艾來 賽諾菲 · Fexofenadine</span></td><td>第二代抗組織胺，非鎮靜性</td><td>早上；過敏症狀，不影響日間認知</td></tr>
+      <tr data-s="PRE Prednisolone 5mg 衛肯 類固醇 抗發炎"><td class="num"><strong>PRE</strong></td><td>Prednisolone 5mg<br><span style="color:var(--muted);font-size:11.5px">衛肯</span></td><td>類固醇，強效抗發炎</td><td>早上隨餐；短期抗發炎（減重診所謹慎使用）</td></tr>
+      <tr data-s="ACE Acetaminophen 500mg Panadol Tylenol 中樞止痛 退燒 頭痛"><td class="num"><strong>ACE</strong></td><td>Acetaminophen 500mg<br><span style="color:var(--muted);font-size:11.5px">Panadol / Tylenol</span></td><td>中樞止痛、退燒</td><td>症狀時；頭痛、輕度疼痛</td></tr>
+      <tr data-s="IBU Ibuprofen 400mg 痛能 Advil Nurofen NSAID 止痛 抗發炎"><td class="num"><strong>IBU</strong></td><td>Ibuprofen 400mg<br><span style="color:var(--muted);font-size:11.5px">痛能 明德 · Advil</span></td><td>NSAID，止痛＋抗發炎</td><td>隨餐；中度疼痛</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 09 InBody ============ -->
+<section id="inbody">
+  <div class="sechead">
+    <h2>InBody 判讀</h2>
+    <span class="note">身體組成分析 ／ 衛教與追蹤</span>
+  </div>
+
+  <div class="card" style="margin-bottom:12px" data-drug="all" data-s="InBody 人體成分 分析 體水分 TBW 細胞內水分 ICW 細胞外水分 ECW 蛋白質 礦物質 體脂肪 BFM 肌肉量 SLM 除脂體重 FFM 體重 四階 示意圖">
+    <div class="blocklab">人體成分分析 ／ 四階堆疊</div>
+    <p style="font-size:13px;color:var(--ink2);margin-bottom:10px">InBody 報表最上方那張「階梯圖」的意思：由左往右逐層加總，最後等於體重。跟患者解釋時，重點是<strong>右邊那格（體脂肪）要變小，中間那格（肌肉）要守住</strong>。</p>
+
+    <svg viewBox="0 0 720 300" style="width:100%;height:auto;max-width:720px;display:block" role="img" aria-label="InBody 人體成分四階堆疊示意圖">
+      <line x1="40" y1="250" x2="700" y2="250" stroke="#D7DEDB" stroke-width="1.5"/>
+      <!-- Col1 體水分 -->
+      <rect x="70" y="211" width="96" height="39" fill="#8FC6C6"/>
+      <rect x="70" y="151" width="96" height="60" fill="#2A7F7F"/>
+      <text x="118" y="235" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="#14201C">ECW 細胞外</text>
+      <text x="118" y="185" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="#fff">ICW 細胞內</text>
+      <!-- Col2 肌肉量 -->
+      <rect x="210" y="151" width="96" height="99" fill="#BCD9D9"/>
+      <rect x="210" y="124" width="96" height="27" fill="#4A6572"/>
+      <text x="258" y="205" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="#3D4A46">體水分</text>
+      <text x="258" y="142" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="#fff">蛋白質</text>
+      <!-- Col3 除脂體重 -->
+      <rect x="350" y="124" width="96" height="126" fill="#DCE6E6"/>
+      <rect x="350" y="113" width="96" height="11" fill="#8A968F"/>
+      <text x="398" y="195" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="#3D4A46">水分＋蛋白質</text>
+      <text x="470" y="121" font-family="JetBrains Mono,monospace" font-size="10" fill="#6E7B76">← 礦物質</text>
+      <!-- Col4 體重 -->
+      <rect x="490" y="113" width="96" height="137" fill="#E8EEEC"/>
+      <rect x="490" y="40" width="96" height="73" fill="#D99A3E"/>
+      <text x="538" y="190" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="#3D4A46">除脂體重</text>
+      <text x="538" y="82" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" fill="#fff">體脂肪 BFM</text>
+      <!-- 底部標籤 -->
+      <text x="118" y="272" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="12.5" font-weight="700" fill="#14201C">體水分 TBW</text>
+      <text x="258" y="272" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="12.5" font-weight="700" fill="#14201C">肌肉量 SLM</text>
+      <text x="398" y="272" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="12.5" font-weight="700" fill="#14201C">除脂體重 FFM</text>
+      <text x="538" y="272" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="12.5" font-weight="700" fill="#14201C">體重</text>
+      <text x="118" y="288" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" fill="#6E7B76">ICW + ECW</text>
+      <text x="258" y="288" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" fill="#6E7B76">+ 蛋白質</text>
+      <text x="398" y="288" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" fill="#6E7B76">+ 礦物質</text>
+      <text x="538" y="288" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" fill="#6E7B76">+ 體脂肪</text>
+      <!-- 箭頭 -->
+      <path d="M172 230 L204 230" stroke="#9AA6A1" stroke-width="1.5" marker-end="url(#ar)"/>
+      <path d="M312 200 L344 200" stroke="#9AA6A1" stroke-width="1.5" marker-end="url(#ar)"/>
+      <path d="M452 170 L484 170" stroke="#9AA6A1" stroke-width="1.5" marker-end="url(#ar)"/>
+      <defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="#9AA6A1"/></marker></defs>
+    </svg>
+
+    <div class="callout i" style="margin-top:14px"><strong>骨骼肌重 SMM</strong> 是肌肉量 SLM 中屬於骨骼肌的部分，也是報表上實際列出、且減重期最該盯的數字。</div>
+  </div>
+
+  <div class="grid g2">
+
+    <div class="card" data-drug="all" data-s="肌肉脂肪分析 C型 I型 D型 判讀 肥胖型 標準型 強壯型 運動型 體重 骨骼肌 體脂肪 長條圖 形狀">
+      <div class="blocklab">肌肉脂肪分析 ／ C・I・D 三型</div>
+      <p style="font-size:13px;color:var(--ink2);margin-bottom:10px">看「體重／骨骼肌／體脂肪」三條長條圖的右端連線形狀，一眼判斷體型。</p>
+      <svg viewBox="0 0 720 205" style="width:100%;height:auto;display:block" role="img" aria-label="C型 I型 D型 體型判讀示意圖">
+        <g font-family="JetBrains Mono,monospace" font-size="10" fill="#6E7B76">
+          <!-- C型 -->
+          <text x="0" y="24" font-family="Noto Serif TC,serif" font-size="15" font-weight="700" fill="#B14A22">C 型・肥胖型</text>
+          <text x="0" y="60">體重</text><text x="0" y="95">骨骼肌</text><text x="0" y="130">體脂肪</text>
+          <rect x="46" y="46" width="150" height="19" fill="#C9D3CF"/>
+          <rect x="46" y="81" width="66" height="19" fill="#C9D3CF"/>
+          <rect x="46" y="116" width="158" height="19" fill="#D99A3E"/>
+          <polyline points="196,55 112,90 204,125" fill="none" stroke="#B14A22" stroke-width="2.5" stroke-dasharray="5 4"/>
+          <text x="0" y="163" font-size="11" fill="#3D4A46">脂肪多、肌肉少</text>
+          <text x="0" y="181" font-size="11" fill="#3D4A46">→ 減脂為主，務必加阻力訓練</text>
+          <!-- I型 -->
+          <g transform="translate(250,0)">
+            <text x="0" y="24" font-family="Noto Serif TC,serif" font-size="15" font-weight="700" fill="#3D4A46">I 型・標準型</text>
+            <text x="0" y="60">體重</text><text x="0" y="95">骨骼肌</text><text x="0" y="130">體脂肪</text>
+            <rect x="46" y="46" width="124" height="19" fill="#C9D3CF"/>
+            <rect x="46" y="81" width="118" height="19" fill="#C9D3CF"/>
+            <rect x="46" y="116" width="121" height="19" fill="#D99A3E"/>
+            <polyline points="170,55 164,90 167,125" fill="none" stroke="#3D4A46" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <text x="0" y="163" font-size="11" fill="#3D4A46">三項接近標準範圍</text>
+            <text x="0" y="181" font-size="11" fill="#3D4A46">→ 微調飲食即可</text>
+          </g>
+          <!-- D型 -->
+          <g transform="translate(500,0)">
+            <text x="0" y="24" font-family="Noto Serif TC,serif" font-size="15" font-weight="700" fill="#176B44">D 型・強壯型</text>
+            <text x="0" y="60">體重</text><text x="0" y="95">骨骼肌</text><text x="0" y="130">體脂肪</text>
+            <rect x="46" y="46" width="112" height="19" fill="#C9D3CF"/>
+            <rect x="46" y="81" width="166" height="19" fill="#C9D3CF"/>
+            <rect x="46" y="116" width="58" height="19" fill="#D99A3E"/>
+            <polyline points="158,55 212,90 104,125" fill="none" stroke="#176B44" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <text x="0" y="163" font-size="11" fill="#3D4A46">肌肉多、脂肪少</text>
+            <text x="0" y="181" font-size="11" fill="#3D4A46">→ 體重高不代表要減</text>
+          </g>
+        </g>
+      </svg>
+      <div class="callout n"><strong>治療目標是把 C 型拉成 I／D 型</strong>，不是把三條都變短。體重掉得漂亮但骨骼肌同步縮短，是失敗的減重。</div>
+    </div>
+
+    <div class="card" data-drug="all" data-s="節段分析 上肢 下肢 軀幹 肌肉 分布 水腫 左右不對稱 節段肌肉 節段脂肪">
+      <div class="blocklab">節段分析 ／ 五個部位</div>
+      <p style="font-size:13px;color:var(--ink2);margin-bottom:6px">四肢 ＋ 軀幹分別量測。看左右是否對稱、上下是否失衡。</p>
+      <svg viewBox="0 0 340 250" style="width:100%;height:auto;max-width:340px;display:block;margin:0 auto" role="img" aria-label="InBody 節段分析五部位示意圖">
+        <circle cx="170" cy="30" r="17" fill="#DCE6E6" stroke="#9AA6A1" stroke-width="1.5"/>
+        <rect x="146" y="52" width="48" height="82" rx="7" fill="#BCD9D9" stroke="#4A6572" stroke-width="1.5"/>
+        <rect x="106" y="56" width="32" height="76" rx="14" fill="#DCE6E6" stroke="#9AA6A1" stroke-width="1.5"/>
+        <rect x="202" y="56" width="32" height="76" rx="14" fill="#DCE6E6" stroke="#9AA6A1" stroke-width="1.5"/>
+        <rect x="146" y="140" width="21" height="86" rx="10" fill="#DCE6E6" stroke="#9AA6A1" stroke-width="1.5"/>
+        <rect x="173" y="140" width="21" height="86" rx="10" fill="#DCE6E6" stroke="#9AA6A1" stroke-width="1.5"/>
+        <g font-family="JetBrains Mono,monospace" font-size="10.5" fill="#3D4A46">
+          <line x1="106" y1="94" x2="66" y2="94" stroke="#C9D3CF"/><text x="0" y="91">右上肢</text>
+          <line x1="234" y1="94" x2="274" y2="94" stroke="#C9D3CF"/><text x="278" y="91">左上肢</text>
+          <line x1="194" y1="70" x2="274" y2="70" stroke="#C9D3CF"/><text x="278" y="67">軀幹</text>
+          <line x1="146" y1="200" x2="66" y2="200" stroke="#C9D3CF"/><text x="0" y="197">右下肢</text>
+          <line x1="194" y1="200" x2="274" y2="200" stroke="#C9D3CF"/><text x="278" y="197">左下肢</text>
+        </g>
+      </svg>
+      <ul class="ck dot" style="margin-top:8px">
+        <li><strong>下肢肌肉不足</strong>：跌倒與肌少症風險，減重期最需保護</li>
+        <li><strong>軀幹脂肪偏高</strong>：對應內臟脂肪與代謝症候群</li>
+        <li><strong>單側明顯偏低</strong>：舊傷、神經問題或量測姿勢不良</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="card" style="margin-top:12px" data-drug="all" data-s="InBody 關鍵指標 判讀 參考值 標準範圍">
+    <div class="blocklab">關鍵指標與判讀參考值</div>
+    <table>
+      <tr><th style="width:150px">指標</th><th style="width:230px">參考範圍</th><th>減重門診怎麼用</th></tr>
+      <tr data-s="BMI 身體質量指數 台灣 過重 24 肥胖 27 衛福部">
+        <td><strong>BMI</strong><br><span style="color:var(--muted);font-size:11.5px">身體質量指數</span></td>
+        <td class="num">正常 18.5–23.9<br>過重 24–26.9<br>肥胖 ≥ 27（台灣標準）</td>
+        <td>只看體重/身高，<strong>無法分辨肌肉與脂肪</strong>；肌肉發達者會被誤判。用來設門檻，不用來看成效</td></tr>
+      <tr data-s="PBF 體脂率 男 10-20 女 18-28 肥胖 25 30">
+        <td><strong>PBF 體脂率</strong></td>
+        <td class="num">男 10–20%（&gt;25% 肥胖）<br>女 18–28%（&gt;30% 肥胖）</td>
+        <td>療程成效的主要指標。體重不動但 PBF 下降＝有效</td></tr>
+      <tr data-s="SMM 骨骼肌重 肌肉 保留 GLP-1 蛋白質 阻力訓練">
+        <td><strong>SMM 骨骼肌重</strong></td>
+        <td class="num">依身高性別，看標準列</td>
+        <td><strong>減重期最該守住的數字。</strong>每次回診比對趨勢</td></tr>
+      <tr data-s="VFA 內臟脂肪面積 100 cm2 腹型肥胖 代謝症候群">
+        <td><strong>VFA 內臟脂肪面積</strong></td>
+        <td class="num">&lt; 100 cm² 正常<br>≥ 100 cm² 內臟脂肪型肥胖</td>
+        <td>比 BMI 更能預測代謝風險。GLP-1 類對此反應好，是很好的衛教素材</td></tr>
+      <tr data-s="ECW TBW 細胞外水分比 0.360 0.390 0.400 水腫 發炎">
+        <td><strong>ECW／TBW</strong><br><span style="color:var(--muted);font-size:11.5px">細胞外水分比</span></td>
+        <td class="num">0.360–0.390 正常<br>0.390–0.400 輕度<br>&gt; 0.400 明顯</td>
+        <td>偏高＝水腫或發炎。<strong>水腫型患者利尿後再評估真實體重</strong></td></tr>
+      <tr data-s="BMR 基礎代謝率 熱量 赤字 蛋白質">
+        <td><strong>BMR 基礎代謝率</strong></td>
+        <td class="num">kcal/day</td>
+        <td>設定熱量赤字的基準。BMR 隨肌肉下降而降 → 代謝適應</td></tr>
+      <tr data-s="WHR 腰臀比 0.90 0.85 腹型肥胖">
+        <td><strong>WHR 腰臀比</strong></td>
+        <td class="num">男 &lt; 0.90 ／ 女 &lt; 0.85</td>
+        <td>腹型肥胖判斷，與腰圍互相印證</td></tr>
+      <tr data-s="SMI 骨骼肌質量指數 肌少症 AWGS 7.0 5.7 四肢肌肉">
+        <td><strong>SMI 骨骼肌指數</strong><br><span style="color:var(--muted);font-size:11.5px">四肢肌肉/身高²</span></td>
+        <td class="num">肌少症切點（AWGS）<br>男 &lt; 7.0 ／ 女 &lt; 5.7 kg/m²</td>
+        <td>中高齡減重必看。已接近切點者，減重速度要放慢</td></tr>
+      <tr data-s="InBody 分數 score 70 80 90 肌肉發達">
+        <td><strong>InBody 分數</strong></td>
+        <td class="num">80 分 ≈ 標準<br>&lt; 70 偏低 ／ &gt; 90 優良</td>
+        <td>患者最愛看的數字，適合當作動機工具（肌肉多者分數自然高）</td></tr>
+    </table>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card" data-drug="all" data-s="InBody 量測條件 標準化 空腹 排空膀胱 運動後 洗澡 生理期 赤足 金屬 心律調節器 植入式裝置 懷孕 同一時間">
+      <div class="blocklab">量測條件標準化</div>
+      <p style="font-size:13px;color:var(--ink2);margin-bottom:8px">BIA 對體水分極敏感。回診要比較趨勢，條件就必須一致，否則差異來自水而不是脂肪。</p>
+      <ul class="ck chk">
+        <li>空腹或餐後 2 小時以上</li>
+        <li>先排空膀胱</li>
+        <li>避開運動後、三溫暖／洗澡後</li>
+        <li>赤足站立，取下金屬飾品</li>
+        <li>固定同一時段（建議每次都上午）</li>
+        <li>女性避開生理期前後水分波動</li>
+      </ul>
+      <ul class="ck bad" style="margin-top:8px">
+        <li>裝有心律調節器或植入式電子裝置者，量測前先確認</li>
+        <li>懷孕者數據不具參考價值</li>
+      </ul>
+    </div>
+
+    <div class="card" data-drug="mj ryb con" data-s="減重療程 InBody 解讀 趨勢 肌肉流失 蛋白質 阻力訓練">
+      <div class="blocklab">減重療程中的 InBody 解讀</div>
+      <table>
+        <tr><th>看到什麼</th><th>代表什麼 ／ 怎麼做</th></tr>
+        <tr data-s="體重降 體脂降 肌肉持平 理想"><td>體重 ↓　體脂 ↓　肌肉 →</td><td><strong style="color:var(--ryb)">理想。</strong>維持現行方案</td></tr>
+        <tr data-s="體重不動 體脂降 肌肉增 假平台期 recomposition"><td>體重 →　體脂 ↓　肌肉 ↑</td><td><strong style="color:var(--ryb)">假平台期。</strong>拿這張圖說服患者不要放棄</td></tr>
+        <tr data-s="體重降 肌肉降 快 蛋白質 阻力訓練 減速"><td>體重 ↓↓　肌肉 ↓</td><td><strong style="color:var(--con)">減太快。</strong>放慢滴定、提高蛋白質、加阻力訓練</td></tr>
+        <tr data-s="體重升 ECW 升 水腫 鈉 利尿"><td>體重 ↑　ECW/TBW ↑　體脂 →</td><td><strong style="color:var(--warn)">水腫，不是變胖。</strong>查鈉攝取、利尿劑、經期</td></tr>
+        <tr data-s="體重不動 體脂不動 平台期 飲食回彈 上調劑量"><td>三項都不動 ≥ 4 週</td><td>真平台期 → 見 <a href="#adjust">調整策略</a></td></tr>
+      </table>
+      <div class="callout n"><strong>GLP-1 類療程重點：</strong>快速減重時，相當比例的減少量來自去脂體重。建議蛋白質攝取拉到約 <span class="num">1.2–1.5 g/kg 理想體重</span>，並搭配每週 2–3 次阻力訓練。</div>
+    </div>
+  </div>
+</section>
+
+<footer style="margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.8">
+  <div style="font-family:var(--mono);letter-spacing:.04em">減重門診速查台 ／ 整理自診所內部參考文件 v2025.04 ／ 僅供執業醫師參考使用</div>
+  <div>內容為診所內部整理，非藥品仿單。開立處方前請以最新仿單、藥證適應症與現行治療指引為準，並依個別患者狀況判斷。請定期更新本表。</div>
+</footer>
+
+</div><!-- /wrap -->
+
 <script>
-/* ============ 幾何模型 ============ */
-const S = 58;                     // 立方塊間距
-const COL = {'+y':'var(--w)','-y':'var(--y)','+z':'var(--g)','-z':'var(--b)','+x':'var(--r)','-x':'var(--o)'};
-const NORMALS = [[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[1,0,0],[-1,0,0]];
-const key = v => (v[0]? (v[0]>0?'+x':'-x') : v[1]? (v[1]>0?'+y':'-y') : (v[2]>0?'+z':'-z'));
+(function(){
+  var q = document.getElementById('q');
+  var clr = document.getElementById('clr');
+  var hits = document.getElementById('hits');
+  var noresult = document.getElementById('noresult');
+  var cards = [].slice.call(document.querySelectorAll('.card[data-s]'));
+  var rows  = [].slice.call(document.querySelectorAll('tr[data-s]'));
+  var sections = [].slice.call(document.querySelectorAll('section'));
+  var drug = 'all';
 
-// 每個轉動:座標映射 + CSS 動畫軸
-const MOVES = {
-  U:{ax:1,layer: 1,map:p=>[-p[2],p[1],p[0]],  css:[0,1,0],ang:-90,dot:'var(--w)'},
-  D:{ax:1,layer:-1,map:p=>[ p[2],p[1],-p[0]], css:[0,1,0],ang: 90,dot:'var(--y)'},
-  L:{ax:0,layer:-1,map:p=>[p[0],-p[2],p[1]],  css:[1,0,0],ang:-90,dot:'var(--o)'},
-  R:{ax:0,layer: 1,map:p=>[p[0], p[2],-p[1]], css:[1,0,0],ang: 90,dot:'var(--r)'},
-  F:{ax:2,layer: 1,map:p=>[ p[1],-p[0],p[2]], css:[0,0,1],ang: 90,dot:'var(--g)'},
-  B:{ax:2,layer:-1,map:p=>[-p[1], p[0],p[2]], css:[0,0,1],ang:-90,dot:'var(--b)'},
-};
-// 由映射取得旋轉矩陣(欄 = 基底向量的像)
-function matOf(map){
-  const c=[map([1,0,0]),map([0,1,0]),map([0,0,1])];
-  return [[c[0][0],c[1][0],c[2][0]],[c[0][1],c[1][1],c[2][1]],[c[0][2],c[1][2],c[2][2]]];
-}
-const mul=(A,B)=>A.map((r,i)=>[0,1,2].map(j=>A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j]));
-const T=M=>[[M[0][0],M[1][0],M[2][0]],[M[0][1],M[1][1],M[2][1]],[M[0][2],M[1][2],M[2][2]]];
-const apply=(M,v)=>[0,1,2].map(i=>M[i][0]*v[0]+M[i][1]*v[1]+M[i][2]*v[2]);
-
-const scene=document.getElementById('scene');
-let cubies=[];
-
-function build(){
-  scene.innerHTML=''; cubies=[];
-  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
-    if(!x&&!y&&!z) continue;
-    const el=document.createElement('div'); el.className='cubie';
-    const faces={};
-    for(const n of NORMALS){
-      const f=document.createElement('div'); f.className='f';
-      f.style.transform = ({'+y':'rotateX(90deg)','-y':'rotateX(-90deg)','+z':'','-z':'rotateY(180deg)',
-                            '+x':'rotateY(90deg)','-x':'rotateY(-90deg)'})[key(n)] + ' translateZ(28px)';
-      const s=document.createElement('div'); s.className='st'; f.appendChild(s);
-      el.appendChild(f); faces[key(n)]=s;
-    }
-    scene.appendChild(el);
-    const home=[x,y,z], colors={};
-    for(const n of NORMALS) if(home[n[0]?0:n[1]?1:2] === (n[0]||n[1]||n[2])) colors[key(n)]=COL[key(n)];
-    cubies.push({p:[x,y,z],m:[[1,0,0],[0,1,0],[0,0,1]],colors,el,faces});
+  // 預先取出可搜尋文字
+  function idx(el){
+    return ((el.getAttribute('data-s')||'') + ' ' + (el.textContent||'')).toLowerCase();
   }
-  render();
-}
-const base=p=>`translate3d(${p[0]*S}px,${-p[1]*S}px,${p[2]*S}px)`;
-
-function render(){
-  for(const c of cubies){
-    c.el.style.transform=base(c.p);
-    const Mt=T(c.m);
-    for(const n of NORMALS) c.faces[key(n)].style.background = c.colors[key(apply(Mt,n))] || 'var(--plastic)';
-  }
-}
-
-/* ============ 轉動 ============ */
-let busy=false, moves=[], started=null, timerId=null;
-
-function turn(face,prime){
-  const M=MOVES[face], R=prime? T(matOf(M.map)) : matOf(M.map);
-  const step = prime ? (p=>M.map(M.map(M.map(p)))) : M.map;
-  for(const c of cubies) if(c.p[M.ax]===M.layer){ c.p=step(c.p); c.m=mul(R,c.m); }
-}
-
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function animate(face,prime,dur){
-  return new Promise(res=>{
-    const M=MOVES[face], ang=(prime?-1:1)*M.ang;
-    const layer=cubies.filter(c=>c.p[M.ax]===M.layer);
-    if(reduce||dur===0){ turn(face,prime); render(); return res(); }
-    for(const c of layer){
-      c.el.style.transition=`transform ${dur}ms cubic-bezier(.36,.66,.3,1)`;
-      c.el.style.transform=`rotate3d(${M.css.join(',')},${ang}deg) ${base(c.p)}`;
+  cards.forEach(function(c){
+    c._rows = [].slice.call(c.querySelectorAll('tr[data-s]'));
+    if(c._rows.length){
+      // 卡片本身的文字＝扣掉表格後的標題與說明，讓表格能逐列篩選
+      var clone = c.cloneNode(true);
+      [].slice.call(clone.querySelectorAll('table')).forEach(function(t){ t.remove(); });
+      c._t = ((c.getAttribute('data-s')||'') + ' ' + (clone.textContent||'')).toLowerCase();
+    } else {
+      c._t = idx(c);
     }
-    setTimeout(()=>{ for(const c of layer) c.el.style.transition=''; turn(face,prime); render(); res(); },dur);
   });
-}
+  rows.forEach(function(r){ r._t = idx(r); });
 
-function isSolved(){
-  for(const n of NORMALS){
-    const ax=n[0]?0:n[1]?1:2, v=n[0]||n[1]||n[2]; let first=null;
-    for(const c of cubies) if(c.p[ax]===v){
-      const col=c.colors[key(apply(T(c.m),n))]; if(first===null) first=col; else if(col!==first) return false;
-    }
+  function drugOK(el){
+    if(drug === 'all') return true;
+    var d = el.getAttribute('data-drug');
+    if(!d) return true;
+    return d === 'all' || d.split(/\s+/).indexOf(drug) > -1;
   }
-  return true;
-}
 
-/* ============ 介面 ============ */
-const ribbon=document.getElementById('ribbon'), banner=document.getElementById('banner');
-const timeEl=document.getElementById('time'), countEl=document.getElementById('count');
+  function run(){
+    var term = q.value.trim().toLowerCase();
+    var shown = 0;
 
-function tick(){ timeEl.textContent=((Date.now()-started)/1000).toFixed(2); }
-function startTimer(){ if(started||!scrambled) return; started=Date.now(); timeEl.classList.add('live'); timerId=setInterval(tick,50); }
-function stopTimer(){ clearInterval(timerId); timerId=null; timeEl.classList.remove('live'); }
-let scrambled=false;
+    cards.forEach(function(c){
+      var passDrug = drugOK(c);
+      var selfHit = !term || c._t.indexOf(term) > -1;
+      var rowHits = 0;
 
-function log(){
-  countEl.textContent=moves.length+' 步';
-  ribbon.innerHTML = moves.length ? moves.map(m=>`<span>${m}&nbsp;</span>`).join('')
-                                  : '<span style="color:var(--muted)">尚未轉動</span>';
-  ribbon.scrollLeft=ribbon.scrollWidth;
-}
+      if(c._rows.length){
+        c._rows.forEach(function(r){
+          var ok = drugOK(r) && (!term || selfHit || r._t.indexOf(term) > -1);
+          r.classList.toggle('hide', !ok);
+          if(ok) rowHits++;
+        });
+      }
 
-async function play(face,prime,record=true,dur=170){
-  if(busy) return; busy=true;
-  if(record) startTimer();
-  await animate(face,prime,dur);
-  if(record){ moves.push(face+(prime?"'":"")); log();
-    if(scrambled&&isSolved()){ stopTimer(); banner.classList.add('on'); scrambled=false; } }
-  busy=false;
-}
+      var visible = passDrug && (selfHit || rowHits > 0);
+      // 有子列但全被篩掉 → 整卡隱藏
+      if(c._rows.length && rowHits === 0) visible = false;
 
-// 按鍵盤
-const pad=document.getElementById('pad');
-['U','D','L','R','F','B'].forEach(f=>{
-  const b=document.createElement('button'); b.className='key';
-  b.innerHTML=`<span class="dot" style="background:${MOVES[f].dot}"></span>${f}`;
-  b.onclick=()=>play(f,false); pad.appendChild(b);
-});
-['U','D','L','R','F','B'].forEach(f=>{
-  const b=document.createElement('button'); b.className='key rev';
-  b.innerHTML=`<span class="dot" style="background:${MOVES[f].dot};opacity:.45"></span>${f}'`;
-  b.onclick=()=>play(f,true); pad.appendChild(b);
-});
+      c.classList.toggle('hide', !visible);
+      if(visible) shown++;
+    });
 
-document.getElementById('scramble').onclick=async()=>{
-  if(busy) return;
-  stopTimer(); started=null; timeEl.textContent='0.00'; banner.classList.remove('on');
-  moves=[]; log(); scrambled=false;
-  const F=['U','D','L','R','F','B']; let last='';
-  for(let i=0;i<22;i++){
-    let f; do{ f=F[Math.floor(Math.random()*6)]; }while(f===last); last=f;
-    busy=true; await animate(f,Math.random()<.5,90); busy=false;
+    sections.forEach(function(s){
+      var any = s.querySelector('.card:not(.hide)');
+      s.classList.toggle('hide', !any);
+    });
+
+    noresult.classList.toggle('on', shown === 0);
+    hits.textContent = (term || drug !== 'all') ? shown + ' 項' : '';
   }
-  scrambled=true;
-};
-document.getElementById('undo').onclick=async()=>{
-  if(busy||!moves.length) return;
-  const m=moves.pop(); busy=true; await animate(m[0],!m.includes("'"),150); busy=false; log();
-};
-document.getElementById('reset').onclick=()=>{
-  if(busy) return;
-  stopTimer(); started=null; timeEl.textContent='0.00'; moves=[]; scrambled=false;
-  banner.classList.remove('on'); build(); log();
-};
 
-// 公式示範
-document.querySelectorAll('.alg').forEach(b=>{
-  b.onclick=async()=>{
-    if(busy) return;
-    for(const tk of b.dataset.alg.split(/\s+/)){
-      const f=tk[0], prime=tk.includes("'"), twice=tk.includes('2');
-      await play(f,prime,true,240);
-      if(twice) await play(f,prime,true,240);
-      await new Promise(r=>setTimeout(r,60));
-    }
-  };
-});
+  q.addEventListener('input', run);
+  clr.addEventListener('click', function(){ q.value=''; run(); q.focus(); });
 
-// 鍵盤
-addEventListener('keydown',e=>{
-  const f=e.key.toUpperCase();
-  if(MOVES[f]&&!e.metaKey&&!e.ctrlKey){ e.preventDefault(); play(f,e.shiftKey); }
-});
+  document.addEventListener('keydown', function(e){
+    if(e.key === '/' && document.activeElement !== q){ e.preventDefault(); q.focus(); q.select(); }
+    if(e.key === 'Escape'){ q.value=''; run(); q.blur(); }
+  });
 
-/* ============ 拖曳視角 ============ */
-let rx=-24, ry=-32, drag=null;
-const stage=document.getElementById('stage');
-const setView=()=>scene.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
-stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId)});
-stage.addEventListener('pointermove',e=>{
-  if(!drag) return;
-  ry+=(e.clientX-drag.x)*0.45; rx=Math.max(-85,Math.min(85,rx-(e.clientY-drag.y)*0.45));
-  drag={x:e.clientX,y:e.clientY}; setView();
-});
-addEventListener('pointerup',()=>drag=null);
+  // 藥物篩選
+  [].slice.call(document.querySelectorAll('.fbtn')).forEach(function(b){
+    b.addEventListener('click', function(){
+      drug = b.getAttribute('data-drug');
+      document.querySelectorAll('.fbtn').forEach(function(x){
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      run();
+    });
+  });
 
-build(); setView(); log();
+  // 處方碼 chip → 直接搜尋
+  document.addEventListener('click', function(e){
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if(!chip) return;
+    q.value = chip.textContent.trim();
+    run();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  // 章節導覽高亮
+  var navlinks = [].slice.call(document.querySelectorAll('#nav a'));
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        navlinks.forEach(function(a){
+          a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id);
+        });
+      });
+    }, {rootMargin:'-150px 0px -70% 0px'});
+    sections.forEach(function(s){ io.observe(s); });
+  }
+
+  run();
+})();
 </script>
 </body>
 </html>
