@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CUBE — 三階魔術方塊模擬器</title>
+<style>
+:root{
+  --bg:#12141C;
+  --panel:#1A1D28;
+  --panel-2:#212533;
+  --line:#2E3346;
+  --ink:#E8EAF2;
+  --muted:#848CA6;
+  --hi:#FFD500;
+  --w:#F2F3F5; --y:#FFD500; --g:#1BA84A; --b:#1266D6; --r:#E03A2F; --o:#F58220;
+  --plastic:#0A0B10;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--sans);
+  min-height:100vh;padding:14px 14px 32px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.wrap{width:100%;max-width:430px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--mono);font-size:13px;letter-spacing:.34em;color:var(--muted);text-transform:uppercase}
+.brand b{color:var(--ink);font-weight:600}
+.readout{display:flex;gap:14px;align-items:baseline;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.time{font-size:22px;letter-spacing:.06em}
+.time.live{color:var(--hi)}
+.count{font-size:12px;color:var(--muted)}
+
+/* ---------- cube stage ---------- */
+.stage{
+  position:relative;height:290px;margin:6px 0 2px;
+  display:flex;align-items:center;justify-content:center;
+  perspective:1100px;touch-action:none;cursor:grab;
+}
+.stage:active{cursor:grabbing}
+.scene{transform-style:preserve-3d;position:relative;width:0;height:0}
+.cubie{position:absolute;width:56px;height:56px;transform-style:preserve-3d;margin:-28px 0 0 -28px}
+.f{position:absolute;inset:0;background:var(--plastic);border-radius:9px;backface-visibility:hidden}
+.st{position:absolute;inset:3px;border-radius:7px;background:var(--plastic);
+    box-shadow:inset 0 -2px 6px rgba(0,0,0,.35);transition:background .18s ease}
+.hint{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);letter-spacing:.12em;font-family:var(--mono)}
+.banner{
+  position:absolute;top:4px;left:50%;transform:translateX(-50%);
+  font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--hi);
+  border:1px solid var(--hi);padding:5px 12px;border-radius:2px;opacity:0;transition:opacity .3s
+}
+.banner.on{opacity:1}
+
+/* ---------- move pad ---------- */
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.key{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  color:var(--ink);font-family:var(--mono);font-size:17px;padding:11px 0 8px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;
+  transition:background .12s,transform .08s;
+}
+.key:active{background:var(--panel-2);transform:scale(.94)}
+.key .dot{width:16px;height:3px;border-radius:2px}
+.pad .key.rev{color:var(--muted);font-size:16px}
+
+.row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-top:8px}
+.btn{
+  background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--ink);
+  font-family:var(--sans);font-size:14px;padding:11px 0;cursor:pointer;transition:background .12s
+}
+.btn:active{background:var(--panel)}
+.btn.primary{background:var(--hi);border-color:var(--hi);color:#141414;font-weight:600}
+.btn:disabled{opacity:.35}
+
+/* ---------- ribbon ---------- */
+.ribbon{
+  margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px;font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted);
+  white-space:nowrap;overflow-x:auto;scrollbar-width:none;min-height:36px;display:flex;align-items:center
+}
+.ribbon::-webkit-scrollbar{display:none}
+.ribbon span:last-child{color:var(--hi)}
+
+/* ---------- guide ---------- */
+.guide{margin-top:18px}
+.guide h2{font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase;margin:0 0 10px;font-weight:500}
+details{border-top:1px solid var(--line);padding:12px 2px}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;gap:11px;align-items:baseline;font-size:15px}
+summary::-webkit-details-marker{display:none}
+.num{font-family:var(--mono);font-size:12px;color:var(--hi);min-width:20px}
+details p{margin:9px 0 0 31px;font-size:13.5px;line-height:1.65;color:var(--muted)}
+.algs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0 31px}
+.alg{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:20px;
+  color:var(--ink);font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;
+  padding:7px 13px;cursor:pointer
+}
+.alg:active{background:var(--hi);color:#141414}
+footer{margin-top:20px;font-size:11.5px;color:var(--muted);line-height:1.7;font-family:var(--mono);letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){.st{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><b>CUBE</b> 3×3</div>
+    <div class="readout">
+      <div class="time" id="time">0.00</div>
+      <div class="count" id="count">0 步</div>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="scene" id="scene"></div>
+    <div class="banner" id="banner">SOLVED</div>
+    <div class="hint">拖曳可轉動視角</div>
+  </div>
+
+  <div class="pad" id="pad"></div>
+
+  <div class="row">
+    <button class="btn primary" id="scramble">打亂</button>
+    <button class="btn" id="undo">退一步</button>
+    <button class="btn" id="reset">還原</button>
+  </div>
+
+  <div class="ribbon" id="ribbon"><span style="color:var(--muted)">尚未轉動</span></div>
+
+  <section class="guide">
+    <h2>層先法 · 七個階段</h2>
+
+    <details open>
+      <summary><span class="num">01</span><span>底層白色十字</span></summary>
+      <p>白色朝下。把四個白色邊塊轉到底面,側面顏色要對準該面的中心塊。這一步靠觀察,沒有固定公式。</p>
+    </details>
+
+    <details>
+      <summary><span class="num">02</span><span>底層白色角塊</span></summary>
+      <p>把白色角塊移到它的目標位置正上方,重複下面這組公式,通常 1、3 或 5 次就會歸位。</p>
+      <div class="algs"><button class="alg" data-alg="R U R' U'">R U R' U'</button></div>
+    </details>
+
+    <details>
+      <summary><span class="num">03</span><span>第二層邊塊</span></summary>
+      <p>找頂層一個不含黃色的邊塊,先把它的側面顏色對準中心塊,再依它要去的方向選公式。</p>
+      <div class="algs">
+        <button class="alg" data-alg="U R U' R' U' F' U F">往右插入</button>
+        <button class="alg" data-alg="U' L' U L U F U' F'">往左插入</button>
+      </div>
+    </details>
+
+    <details>
+      <summary><span class="num">04</span><span>頂層黃色十字</span></summary>
+      <p>依頂面黃色的形狀重複使用:一點 → 一條線 → L 型 → 十字。線要橫放、L 要開口朝左上。</p>
+      <div class="algs"><button class="alg" data-alg="F R U R' U' F'">F R U R' U' F'</button></div>
+    </details>
+
+    <details>
+      <summary><span class="num">05</span><span>頂面全黃</span></summary>
+      <p>把尚未翻正的角塊放到右前方,做完一次後只轉 U 把下一個角送過來,方塊本身不要轉向。中途看起來很亂是正常的。</p>
+      <div class="algs"><button class="alg" data-alg="R U R' U R U2 R'">R U R' U R U2 R'</button></div>
+    </details>
+
+    <details>
+      <summary><span class="num">06</span><span>角塊歸位</span></summary>
+      <p>找一個已經在正確位置的角,放在右前方,重複這組公式直到四個角都對(顏色方向先不用管)。</p>
+      <div class="algs"><button class="alg" data-alg="U R U' L' U R' U' L">U R U' L' U R' U' L</button></div>
+    </details>
+
+    <details>
+      <summary><span class="num">07</span><span>邊塊歸位</span></summary>
+      <p>把已經完成的那一面朝後,執行公式;若還沒好,重新調整方向再做一次。</p>
+      <div class="algs"><button class="alg" data-alg="R U' R U R U R U' R' U' R2">最後一步公式</button></div>
+    </details>
+  </section>
+
+  <footer>
+    鍵盤:U D L R F B 轉動,按住 Shift 為逆時針。<br>
+    點公式會在方塊上逐步示範。
+  </footer>
+</div>
+
+<script>
+/* ============ 幾何模型 ============ */
+const S = 58;                     // 立方塊間距
+const COL = {'+y':'var(--w)','-y':'var(--y)','+z':'var(--g)','-z':'var(--b)','+x':'var(--r)','-x':'var(--o)'};
+const NORMALS = [[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[1,0,0],[-1,0,0]];
+const key = v => (v[0]? (v[0]>0?'+x':'-x') : v[1]? (v[1]>0?'+y':'-y') : (v[2]>0?'+z':'-z'));
+
+// 每個轉動:座標映射 + CSS 動畫軸
+const MOVES = {
+  U:{ax:1,layer: 1,map:p=>[-p[2],p[1],p[0]],  css:[0,1,0],ang:-90,dot:'var(--w)'},
+  D:{ax:1,layer:-1,map:p=>[ p[2],p[1],-p[0]], css:[0,1,0],ang: 90,dot:'var(--y)'},
+  L:{ax:0,layer:-1,map:p=>[p[0],-p[2],p[1]],  css:[1,0,0],ang:-90,dot:'var(--o)'},
+  R:{ax:0,layer: 1,map:p=>[p[0], p[2],-p[1]], css:[1,0,0],ang: 90,dot:'var(--r)'},
+  F:{ax:2,layer: 1,map:p=>[ p[1],-p[0],p[2]], css:[0,0,1],ang: 90,dot:'var(--g)'},
+  B:{ax:2,layer:-1,map:p=>[-p[1], p[0],p[2]], css:[0,0,1],ang:-90,dot:'var(--b)'},
+};
+// 由映射取得旋轉矩陣(欄 = 基底向量的像)
+function matOf(map){
+  const c=[map([1,0,0]),map([0,1,0]),map([0,0,1])];
+  return [[c[0][0],c[1][0],c[2][0]],[c[0][1],c[1][1],c[2][1]],[c[0][2],c[1][2],c[2][2]]];
+}
+const mul=(A,B)=>A.map((r,i)=>[0,1,2].map(j=>A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j]));
+const T=M=>[[M[0][0],M[1][0],M[2][0]],[M[0][1],M[1][1],M[2][1]],[M[0][2],M[1][2],M[2][2]]];
+const apply=(M,v)=>[0,1,2].map(i=>M[i][0]*v[0]+M[i][1]*v[1]+M[i][2]*v[2]);
+
+const scene=document.getElementById('scene');
+let cubies=[];
+
+function build(){
+  scene.innerHTML=''; cubies=[];
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+    if(!x&&!y&&!z) continue;
+    const el=document.createElement('div'); el.className='cubie';
+    const faces={};
+    for(const n of NORMALS){
+      const f=document.createElement('div'); f.className='f';
+      f.style.transform = ({'+y':'rotateX(90deg)','-y':'rotateX(-90deg)','+z':'','-z':'rotateY(180deg)',
+                            '+x':'rotateY(90deg)','-x':'rotateY(-90deg)'})[key(n)] + ' translateZ(28px)';
+      const s=document.createElement('div'); s.className='st'; f.appendChild(s);
+      el.appendChild(f); faces[key(n)]=s;
+    }
+    scene.appendChild(el);
+    const home=[x,y,z], colors={};
+    for(const n of NORMALS) if(home[n[0]?0:n[1]?1:2] === (n[0]||n[1]||n[2])) colors[key(n)]=COL[key(n)];
+    cubies.push({p:[x,y,z],m:[[1,0,0],[0,1,0],[0,0,1]],colors,el,faces});
+  }
+  render();
+}
+const base=p=>`translate3d(${p[0]*S}px,${-p[1]*S}px,${p[2]*S}px)`;
+
+function render(){
+  for(const c of cubies){
+    c.el.style.transform=base(c.p);
+    const Mt=T(c.m);
+    for(const n of NORMALS) c.faces[key(n)].style.background = c.colors[key(apply(Mt,n))] || 'var(--plastic)';
+  }
+}
+
+/* ============ 轉動 ============ */
+let busy=false, moves=[], started=null, timerId=null;
+
+function turn(face,prime){
+  const M=MOVES[face], R=prime? T(matOf(M.map)) : matOf(M.map);
+  const step = prime ? (p=>M.map(M.map(M.map(p)))) : M.map;
+  for(const c of cubies) if(c.p[M.ax]===M.layer){ c.p=step(c.p); c.m=mul(R,c.m); }
+}
+
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animate(face,prime,dur){
+  return new Promise(res=>{
+    const M=MOVES[face], ang=(prime?-1:1)*M.ang;
+    const layer=cubies.filter(c=>c.p[M.ax]===M.layer);
+    if(reduce||dur===0){ turn(face,prime); render(); return res(); }
+    for(const c of layer){
+      c.el.style.transition=`transform ${dur}ms cubic-bezier(.36,.66,.3,1)`;
+      c.el.style.transform=`rotate3d(${M.css.join(',')},${ang}deg) ${base(c.p)}`;
+    }
+    setTimeout(()=>{ for(const c of layer) c.el.style.transition=''; turn(face,prime); render(); res(); },dur);
+  });
+}
+
+function isSolved(){
+  for(const n of NORMALS){
+    const ax=n[0]?0:n[1]?1:2, v=n[0]||n[1]||n[2]; let first=null;
+    for(const c of cubies) if(c.p[ax]===v){
+      const col=c.colors[key(apply(T(c.m),n))]; if(first===null) first=col; else if(col!==first) return false;
+    }
+  }
+  return true;
+}
+
+/* ============ 介面 ============ */
+const ribbon=document.getElementById('ribbon'), banner=document.getElementById('banner');
+const timeEl=document.getElementById('time'), countEl=document.getElementById('count');
+
+function tick(){ timeEl.textContent=((Date.now()-started)/1000).toFixed(2); }
+function startTimer(){ if(started||!scrambled) return; started=Date.now(); timeEl.classList.add('live'); timerId=setInterval(tick,50); }
+function stopTimer(){ clearInterval(timerId); timerId=null; timeEl.classList.remove('live'); }
+let scrambled=false;
+
+function log(){
+  countEl.textContent=moves.length+' 步';
+  ribbon.innerHTML = moves.length ? moves.map(m=>`<span>${m}&nbsp;</span>`).join('')
+                                  : '<span style="color:var(--muted)">尚未轉動</span>';
+  ribbon.scrollLeft=ribbon.scrollWidth;
+}
+
+async function play(face,prime,record=true,dur=170){
+  if(busy) return; busy=true;
+  if(record) startTimer();
+  await animate(face,prime,dur);
+  if(record){ moves.push(face+(prime?"'":"")); log();
+    if(scrambled&&isSolved()){ stopTimer(); banner.classList.add('on'); scrambled=false; } }
+  busy=false;
+}
+
+// 按鍵盤
+const pad=document.getElementById('pad');
+['U','D','L','R','F','B'].forEach(f=>{
+  const b=document.createElement('button'); b.className='key';
+  b.innerHTML=`<span class="dot" style="background:${MOVES[f].dot}"></span>${f}`;
+  b.onclick=()=>play(f,false); pad.appendChild(b);
+});
+['U','D','L','R','F','B'].forEach(f=>{
+  const b=document.createElement('button'); b.className='key rev';
+  b.innerHTML=`<span class="dot" style="background:${MOVES[f].dot};opacity:.45"></span>${f}'`;
+  b.onclick=()=>play(f,true); pad.appendChild(b);
+});
+
+document.getElementById('scramble').onclick=async()=>{
+  if(busy) return;
+  stopTimer(); started=null; timeEl.textContent='0.00'; banner.classList.remove('on');
+  moves=[]; log(); scrambled=false;
+  const F=['U','D','L','R','F','B']; let last='';
+  for(let i=0;i<22;i++){
+    let f; do{ f=F[Math.floor(Math.random()*6)]; }while(f===last); last=f;
+    busy=true; await animate(f,Math.random()<.5,90); busy=false;
+  }
+  scrambled=true;
+};
+document.getElementById('undo').onclick=async()=>{
+  if(busy||!moves.length) return;
+  const m=moves.pop(); busy=true; await animate(m[0],!m.includes("'"),150); busy=false; log();
+};
+document.getElementById('reset').onclick=()=>{
+  if(busy) return;
+  stopTimer(); started=null; timeEl.textContent='0.00'; moves=[]; scrambled=false;
+  banner.classList.remove('on'); build(); log();
+};
+
+// 公式示範
+document.querySelectorAll('.alg').forEach(b=>{
+  b.onclick=async()=>{
+    if(busy) return;
+    for(const tk of b.dataset.alg.split(/\s+/)){
+      const f=tk[0], prime=tk.includes("'"), twice=tk.includes('2');
+      await play(f,prime,true,240);
+      if(twice) await play(f,prime,true,240);
+      await new Promise(r=>setTimeout(r,60));
+    }
+  };
+});
+
+// 鍵盤
+addEventListener('keydown',e=>{
+  const f=e.key.toUpperCase();
+  if(MOVES[f]&&!e.metaKey&&!e.ctrlKey){ e.preventDefault(); play(f,e.shiftKey); }
+});
+
+/* ============ 拖曳視角 ============ */
+let rx=-24, ry=-32, drag=null;
+const stage=document.getElementById('stage');
+const setView=()=>scene.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  ry+=(e.clientX-drag.x)*0.45; rx=Math.max(-85,Math.min(85,rx-(e.clientY-drag.y)*0.45));
+  drag={x:e.clientX,y:e.clientY}; setView();
+});
+addEventListener('pointerup',()=>drag=null);
+
+build(); setView(); log();
+</script>
+</body>
+</html>
